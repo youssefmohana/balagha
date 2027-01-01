@@ -298,6 +298,14 @@ const listen = () => {
     from = null;
     if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy)) turn(Math.sign(dx));
   }, { passive: true });
+  // The same motion on a touchpad. One gesture sends many events, so wait for it to end before the next turn.
+  let moved = 0, turned = false, quiet;
+  main.addEventListener('wheel', (e) => {
+    if (!$('txt') || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) <= 2 * Math.abs(e.deltaY)) return;
+    clearTimeout(quiet); quiet = setTimeout(() => { moved = 0; turned = false; }, 180);
+    moved += e.deltaX;
+    if (!turned && Math.abs(moved) > SWIPE) { turned = true; turn(-Math.sign(moved)); }
+  }, { passive: true });
   $('find').onclick = openSearch; $('helper').onclick = openHelp; $('q').oninput = searchSoon;
   $('hits').onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); $('search').close(); visit(a.hash); } };
   $('skip').onclick = (e) => { e.preventDefault(); main.focus(); };

@@ -81,6 +81,9 @@ h1+.bar{margin-top:18px}
 #jump{display:flex;gap:6px;margin-inline-start:auto}#pgno{width:64px;text-align:center}.bar input[type=search]{flex:3 1 260px}.bar select{flex:1 1 200px}
 .page{position:relative;touch-action:pan-y pinch-zoom}.page::before{content:"";position:absolute;inset:clamp(7px,1.2vw,14px);border:4px double var(--gold);border-radius:2px;pointer-events:none}html{overscroll-behavior-x:none}.page::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;pointer-events:none;background:linear-gradient(to left,#0006,#0001 45%,#0000)}
 .moving{z-index:4;backface-visibility:hidden}.leaf{position:fixed;margin:0}
+.flipnote{margin:14px 0 30px;text-align:center;font-size:14px;color:var(--mut)}.flipnote .touch{display:none}@media(pointer:coarse){.flipnote .touch{display:inline}.flipnote .keys{display:none}}
+/* The page bar stays out of sight; it shows only to readers who reach it with Tab or a screen reader. */
+.turn:not(:focus-within){clip-path:inset(50%);pointer-events:none;height:0;min-height:0;padding-block:0!important;border-block-width:0!important;overflow:hidden}
 .turn{position:sticky;z-index:5;bottom:14px;width:fit-content;min-width:min(100%,440px);margin:auto}
 .turnbar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 9px;color:#fff;background:#17348f linear-gradient(#ffffff1f,#fff0 60%);border:2px solid #d9b35c;border-radius:99px;box-shadow:0 8px 26px #0b102659,inset 0 0 0 3px #17348f,inset 0 0 0 4px #d9b35c73;font:600 15px var(--ui);white-space:nowrap}
 .flip{display:flex;align-items:center;gap:9px;padding:3px 6px;border:0;border-radius:99px;background:none;color:#fff}.flip[data-d="1"]{flex-direction:row-reverse}.flip i{font-style:normal}.flip:hover:not(:disabled){background:#ffffff1f}.flip:disabled{opacity:.38}.turnbar :focus-visible{outline-color:#ffe3a0}

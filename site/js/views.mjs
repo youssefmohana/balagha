@@ -41,6 +41,7 @@ export const read = (book) => `<div class="reader"><aside id="side"><details id=
     <label><input type="checkbox" id="study"> إخفاء الشرح للمذاكرة</label>
     <form id="jump"><label for="pgno">صفحة</label><input id="pgno" inputmode="numeric" maxlength="3" autocomplete="off"><button>انتقل</button></form></div>
   <div id="book"></div>
+  <p class="flipnote"><span class="touch">اسحب الصفحة يمينا للتالية، ويسارا للسابقة</span><span class="keys"><kbd>←</kbd> الصفحة التالية، <kbd>→</kbd> السابقة</span></p>
   <nav class="turn turnbar" aria-label="تقليب الصفحات">${flip('turn', -1, '<i>الصفحة </i>السابقة')}<span id="count" role="status"></span>${flip('turn', 1, '<i>الصفحة </i>التالية')}<div id="along"><i></i></div></nav></article></div>`;
 
 export const surahs = (book) => {

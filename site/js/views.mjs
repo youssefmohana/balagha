@@ -83,7 +83,7 @@ export const ayah = (book, v) => {
   <div class="row tools2">${verseTools(v)}<button data-act="inbook" data-i="${v.i}">موضعها في الكتاب، ص ${ar(v.pg)}</button></div>
   <section><p class="kick">${esc(v.ch)}${v.ch === v.tp ? '' : `، ${esc(v.tp)}`}</p><h3 class="dev">${esc(v.dv)}</h3><h4>شرح المؤلف</h4><p class="ex">${esc(v.ex)}</p></section>
   <section><label class="note">ملاحظتك على الآية<textarea data-note="${v.i}" rows="3" placeholder="اكتب ما فهمته، ويُحفظ في دفترك">${esc(get().saved[v.i]?.note ?? '')}</textarea></label></section>
-  ${block('ظواهر أخرى في الآية نفسها', also.map(verseLink).join(''))}${block('اختبر نفسك', asked.map((x) => question(x, book)).join(''))}${block('شواهد مشابهة', similar.map(verseLink).join(''))}</div>
+  ${block('ظواهر أخرى في الآية نفسها', also.map(verseLink).join(''))}${block('اختبر نفسك', asked.map((x) => question(x, book)).join(''))}${block('شواهد مشابهة', similar.map(verseLink).join(''))}<p class="flipnote"><span class="touch">اسحب يمينا للآية التالية، ويسارا للسابقة</span><span class="keys"><kbd>←</kbd> الآية التالية، <kbd>→</kbd> السابقة</span></p></div>
   <nav class="turnbar" aria-label="بين الآيات">${flip('ayahstep', -1, 'الآية السابقة')}${flip('ayahstep', 1, 'الآية التالية')}</nav>`;
 };
 

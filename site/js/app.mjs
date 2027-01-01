@@ -8,7 +8,7 @@ import * as views from './views.mjs';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main'), root = document.documentElement;
-const TITLE = document.title, TOAST_MS = 2600, TYPING_MS = 150, SWIPE = 60;
+const TITLE = document.title, TOAST_MS = 2600, TYPING_MS = 150, SWIPE = 60, PAUSE = 350;
 let under = null, underTitle = ''; // address of the screen on which a verse is open
 let book, index, staged, current, chapter = '', shown = views.pageSize, study = false;
 
@@ -127,6 +127,7 @@ const showVerse = (v) => {
 };
 // From one open verse to another: the address changes but "back" still leaves in one step.
 const swapVerse = (v) => { history.replaceState(history.state, '', `#v/${v.i}`); showVerse(v); };
+const stepVerse = (step) => { const next = book.cited[book.cited.indexOf(verseAt(location.hash)) + step]; if (next) swapVerse(next); };
 const closeVerse = () => {
   if (history.state?.direct) { history.replaceState(null, '', under); go(false); } else history.back();
 };
@@ -189,7 +190,7 @@ const actions = {
     if (had) document.querySelectorAll(`[data-note="${i}"]`).forEach((t) => { t.value = ''; });
   },
   close: closeVerse,
-  ayahstep: (b) => { const next = book.cited[book.cited.indexOf(verseAt(location.hash)) + Number(b.dataset.d)]; if (next) swapVerse(next); },
+  ayahstep: (b) => stepVerse(Number(b.dataset.d)),
   inbook: (b) => { location.hash = `at/${b.dataset.i}`; },
   guess: (b) => {
     if (b.dataset.hit) { $('ask').textContent = 'أحسنت! هذا موضع الشاهد.'; revealStage(); burstAt(b); } else { b.classList.add('miss'); $('ask').textContent = 'ليست هذه. جرّب كلمة أخرى.'; }
@@ -251,6 +252,26 @@ const markPlace = () => {
   if (at !== get().at) set({ at });
 };
 
+// Right for the next page or verse, left for the previous one. A mostly vertical move is a scroll.
+const onSideways = (area, applies, step) => {
+  let from = null;
+  area.addEventListener('touchstart', (e) => { from = e.touches.length === 1 && applies(e) && !e.target.closest('input,textarea') ? e.touches[0] : null; }, { passive: true });
+  area.addEventListener('touchend', (e) => {
+    if (!from || String(getSelection())) return;
+    const dx = e.changedTouches[0].clientX - from.clientX, dy = e.changedTouches[0].clientY - from.clientY;
+    from = null;
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy)) step(Math.sign(dx));
+  }, { passive: true });
+  // The same motion on a touchpad. One gesture sends many events, so wait for it to end before the next step.
+  let moved = 0, stepped = false, last = 0;
+  area.addEventListener('wheel', (e) => {
+    if (!applies(e) || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) <= 2 * Math.abs(e.deltaY)) return;
+    if (e.timeStamp - last > PAUSE) { moved = 0; stepped = false; }
+    last = e.timeStamp; moved += e.deltaX;
+    if (!stepped && Math.abs(moved) > SWIPE) { stepped = true; step(-Math.sign(moved)); }
+  }, { passive: true });
+};
+
 const listen = () => {
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -285,27 +306,12 @@ const listen = () => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } else if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); } else if (['?', '؟'].includes(e.key) && !typing) openHelp();
     if (e.target.classList.contains('hid') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); unmask(e.target); }
     const arrow = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
-    if (arrow && !typing && $('ayah').open) $('ayah').querySelector(`[data-d="${arrow}"]`).click();
+    if (arrow && !typing && $('ayah').open) stepVerse(arrow);
     if (typing || e.ctrlKey || e.altKey || e.metaKey || !$('txt') || document.querySelector('dialog[open]')) return;
     if (arrow) turn(arrow);
   });
-  // Swipe right for the next page, left for the previous one. A mostly vertical move is a scroll.
-  let from = null;
-  main.addEventListener('touchstart', (e) => { from = e.touches.length === 1 && e.target.closest('.page') ? e.touches[0] : null; }, { passive: true });
-  main.addEventListener('touchend', (e) => {
-    if (!from || !$('txt') || String(getSelection())) return;
-    const dx = e.changedTouches[0].clientX - from.clientX, dy = e.changedTouches[0].clientY - from.clientY;
-    from = null;
-    if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy)) turn(Math.sign(dx));
-  }, { passive: true });
-  // The same motion on a touchpad. One gesture sends many events, so wait for it to end before the next turn.
-  let moved = 0, turned = false, quiet;
-  main.addEventListener('wheel', (e) => {
-    if (!$('txt') || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) <= 2 * Math.abs(e.deltaY)) return;
-    clearTimeout(quiet); quiet = setTimeout(() => { moved = 0; turned = false; }, 180);
-    moved += e.deltaX;
-    if (!turned && Math.abs(moved) > SWIPE) { turned = true; turn(-Math.sign(moved)); }
-  }, { passive: true });
+  onSideways(main, (e) => $('txt') && e.target.closest('.reader'), turn);
+  onSideways($('ayah'), () => true, stepVerse);
   $('find').onclick = openSearch; $('helper').onclick = openHelp; $('q').oninput = searchSoon;
   $('hits').onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); $('search').close(); visit(a.hash); } };
   $('skip').onclick = (e) => { e.preventDefault(); main.focus(); };

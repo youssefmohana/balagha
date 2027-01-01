@@ -1,8 +1,8 @@
 <p align="center"><img src="site/icons/logo.svg" width="128" alt="Logo: the letter ba drawn as an open book, its dot an eight-pointed star"></p>
-<h1 align="center">دروس في البلاغة القرآنية</h1>
+<h1 align="center">فصول في البلاغة القرآنية</h1>
 <p align="center">النسخة التفاعلية من كتاب د. حسام محمد أيوب، جامعة الشرقية، سلطنة عمان</p>
 
-The interactive edition of *Durus fi al-Balagha al-Quraniyya* (Lessons in Quranic Rhetoric) by Dr. Hussam Muhammad Ayyub. It has two parts:
+The interactive edition of *Fusul fi al-Balagha al-Quraniyya* (Chapters in Quranic Rhetoric) by Dr. Hussam Muhammad Ayyub. It has two parts:
 
 - **The book** (`site/`): a website for readers. Plain files, no build step, works offline after the first visit.
 - **The MCP server** (`mcp/`): lets Claude or any other MCP client look up the book's 219 analysed passages and cite the page.

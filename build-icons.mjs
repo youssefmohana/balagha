@@ -11,7 +11,7 @@ const star = (x, y, r) => {
 };
 const STAR = star(60, 102, 18);
 const art = (ink, dot) => `<path fill="${ink}" d="${BA}"/><path fill="${dot}" fill-rule="evenodd" d="${STAR}"/>`;
-const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="دروس في البلاغة القرآنية">${body}</svg>\n`;
+const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="فصول في البلاغة القرآنية">${body}</svg>\n`;
 const save = (name, text) => writeFileSync(new URL(`./site/icons/${name}`, import.meta.url), text);
 save('logo.svg', svg(art('#17348f', '#c62f1a')));
 save('logo-light.svg', svg(art('#ffffff', '#ff8a6b')));

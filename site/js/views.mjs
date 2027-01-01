@@ -28,7 +28,7 @@ export const home = (book, staged) => {
     return verses ? count(verses, VERSES) : questions ? count(questions, QUESTIONS) : `ص ${ar(s.pg)}`;
   };
   return `<section class="hero"><i class="tiles"></i>
-    <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">دروس في البلاغة القرآنية</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
+    <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">فصول في البلاغة القرآنية</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
     <a class="go" href="#page/${page ?? 1}${at ? `/${at}` : ''}">${page == null ? 'افتح الكتاب' : `تابع من صفحة ${ar(page)}`}</a></div>
     <div class="niche">${arch}<div class="stage" id="stage">${stage(staged)}</div></div></section>
   <div class="band"><i class="tiles"></i></div>

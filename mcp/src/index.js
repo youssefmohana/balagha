@@ -40,7 +40,7 @@ const many = (rows, head, limit = 20, offset = 0) =>
 const ro = { readOnlyHint: true, openWorldHint: false };
 const surahArg = z.union([z.number().int(), z.string()]).describe("Surah number 1-114 or Arabic name, e.g. 2 or البقرة");
 
-const server = new McpServer({ name: "balagha-mcp", version: "1.0.1" }, {
+const server = new McpServer({ name: "balagha-mcp", version: "1.0.2" }, {
   instructions: `Rhetoric (balagha) of Quran verses from «${meta.title}» by ${meta.author}. ${records.length} entries. ` +
     "It covers only the verses the author cites; if a verse is missing, say so instead of guessing. Cite the page. Text between ** ** is the word the author highlighted.",
 });

@@ -50,7 +50,7 @@ const tiles = '<i class="tiles"></i>';
 const ARCH = 'M1 101V40C1 24 30 20 50 1C70 20 99 24 99 40V101Z';
 export const arch = `<div class="arch">${tiles}</div><svg class="rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${ARCH}"/></svg>`;
 
-const cover = () => `${tiles}${star8}<h1>دروس<br>في البلاغة القرآنية</h1><p>تأليف<br><b>د. حسام محمد أيوب</b></p><p>جامعة الشرقية، سلطنة عمان</p>`;
+const cover = () => `${tiles}${star8}<h1>فصول<br>في البلاغة القرآنية</h1><p>تأليف<br><b>د. حسام محمد أيوب</b></p><p>جامعة الشرقية، سلطنة عمان</p>`;
 const contents = ({ plates, sections }) => {
   const row = (title, page) => `<li><a href="#page/${page}"><span>${esc(title)}</span><b>${ar(page)}</b></a></li>`;
   const end = sections.at(-1);

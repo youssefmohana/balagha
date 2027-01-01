@@ -1,7 +1,7 @@
 // One function per screen: takes the book and the reader's state, returns HTML.
 import { BOOK, BOOKS } from './books.mjs';
 import { ar, cardDeck, cardOptions, esc, findVerses, groupBy, nextCard, quote, tokens } from './lib.mjs';
-import { get } from './store.mjs';
+import { get, pageOf } from './store.mjs';
 import { arch, card, flip, label, question, star, verse, verseTools } from './render.mjs';
 
 const PAGE = 20;
@@ -20,6 +20,14 @@ export const stage = (v) => `<p class="ask" id="ask">أي كلمة هي موضع
   <div class="row"><button data-act="reveal">أظهر الموضع</button><button data-act="restage">آية أخرى</button></div>`;
 export const stageAnswer = (v) => `<strong>${esc(label(v))}</strong> <a href="#v/${v.i}">اقرأ الشرح</a>`;
 
+// A book standing on the start page. Its cover swings open when the reader picks it.
+const tome = (b, { page, at }) => {
+  const href = `./${b.query}#page/${page ?? 1}${at ? `/${at}` : ''}`;
+  return `<li class="b${BOOKS.indexOf(b) + 1}"><a class="tome" href="${href}" data-open tabindex="-1" aria-hidden="true"><span class="solid"><i class="back"></i><i class="top"></i><span class="spine">${b.title}</span>
+    <span class="paper"><span class="q">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</span></span><span class="lid"><i class="lining"></i><span class="face"><i class="tiles"></i><svg><use href="#logo"/></svg><b>${b.cover.join('<br>')}</b><small>د. حسام محمد أيوب</small></span></span></span></a>
+    <h2>${b.title}</h2><p>${b.about}</p><a class="go" href="${href}" data-open>${page == null ? 'افتح الكتاب' : `تابع من صفحة ${ar(page)}`}<i class="sr"> في ${b.title}</i></a>${b === BOOK ? '' : `<a class="more" href="./${b.query}">محتوياته وشواهده</a>`}</li>`;
+};
+
 export const home = (book, staged) => {
   const { done, page, at } = get(), units = book.sections.filter(isUnit);
   const finished = units.filter((s) => done[s.i]).length;
@@ -28,13 +36,12 @@ export const home = (book, staged) => {
     const questions = s.p.reduce((n, b) => n + (b[0] === 'quiz' ? b[2].length : 0), 0);
     return verses ? count(verses, VERSES) : questions ? count(questions, QUESTIONS) : `ص ${ar(s.pg)}`;
   };
-  return `<nav class="shelf" aria-label="كتب الموقع">${BOOKS.map((b) => `<a href="./${b.query}"${b === BOOK ? ' aria-current="page"' : ''}><b>${b.title}</b><small>${b.about}</small></a>`).join('')}</nav>
-  <section class="hero"><i class="tiles"></i>
-    <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">${BOOK.title}</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
-    <a class="go" href="#page/${page ?? 1}${at ? `/${at}` : ''}">${page == null ? 'افتح الكتاب' : `تابع من صفحة ${ar(page)}`}</a></div>
-    <div class="niche">${arch}<div class="stage" id="stage">${stage(staged)}</div></div></section>
+  return `<section class="hero"><i class="tiles"></i>
+    <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">كتابان في بلاغة القرآن والحديث</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p></div>
+    <ul class="books">${BOOKS.map((b) => tome(b, b === BOOK ? { page, at } : { page: pageOf(b) })).join('')}</ul></section>
   <div class="band"><i class="tiles"></i></div>
-  <section class="wrap toc"><div class="head"><h2>محتويات الكتاب</h2><p>${finished ? `أتممت ${ar(finished)} من ${ar(units.length)} قسما` : 'تظهر نجمة حمراء بجوار كل قسم تُتمّه'}</p></div>
+  <section class="try" id="try"><h2>جرّب من «${BOOK.title}»</h2><div class="niche">${arch}<div class="stage" id="stage">${stage(staged)}</div></div></section>
+  <section class="wrap toc"><div class="head"><h2>محتويات «${BOOK.title}»</h2><p>${finished ? `أتممت ${ar(finished)} من ${ar(units.length)} قسما` : 'تظهر نجمة حمراء بجوار كل قسم تُتمّه'}</p></div>
   ${chapters(book.sections).map(([ch, list]) => `<div class="chap"><h3>${esc(ch)}</h3><ul>${list.map((s) => `<li><a href="#read/${s.i}" class="${done[s.i] ? 'done' : ''}">${star}<span>${esc(s.t)}${done[s.i] ? '<i class="sr"> (أتممته)</i>' : ''}</span><small>${detail(s)}</small></a></li>`).join('')}</ul></div>`).join('')}</section>`;
 };
 

@@ -20,7 +20,7 @@ The repository has two parts:
 
 ## The books
 
-Pick a book at the top of the home page. Each keeps its own reading place, notes and progress; the theme and font size are shared.
+Pick a book on the home page, and its cover opens. Each keeps its own reading place, notes and progress; the theme and font size are shared.
 
 | Feature | What it does |
 |---|---|

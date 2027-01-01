@@ -20,6 +20,7 @@ export const clean = (raw) => {
 const read = (key) => {
   try { return clean(JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null')); } catch { return clean(null); }
 };
+export const pageOf = (book) => read(book.key).page;
 const load = () => { const { fs, theme } = read(MAIN); return { ...read(KEY), fs, theme }; };
 let state = load();
 // Another open tab saved: take its version, or this tab's next save would erase it.

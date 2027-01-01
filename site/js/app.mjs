@@ -1,15 +1,15 @@
 // Routing, events, audio. Screens live in views.mjs, pure logic in lib.mjs.
-import { BOOK } from './books.mjs';
+import { BOOK, BOOKS } from './books.mjs';
 import { ar, audioUrls, buildIndex, layout, plain, quote, review, search } from './lib.mjs';
 import { FONT, get, onSaveError, set, without } from './store.mjs';
 import { label, pageSheet, question } from './render.mjs';
-import { burst, burstAt, reveal } from './motion.mjs';
+import { burst, burstAt, reveal, still } from './motion.mjs';
 import { currentSheet, turnSheet } from './turn.mjs';
 import * as views from './views.mjs';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main'), root = document.documentElement;
-const TITLE = BOOK.title, TOAST_MS = 2600, TYPING_MS = 150, SWIPE = 60, PAUSE = 350;
+const TITLE = BOOK.title, TOAST_MS = 2600, TYPING_MS = 150, OPEN_MS = 850, SWIPE = 60, PAUSE = 350;
 let under = null, underTitle = ''; // address of the screen on which a verse is open
 let book, index, staged, current, chapter = '', shown = views.pageSize, study = false;
 
@@ -277,6 +277,11 @@ const listen = () => {
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (b && Object.hasOwn(actions, b.dataset.act)) actions[b.dataset.act](b);
+    const way = e.target.closest('[data-open]'); // the cover opens first, then the book
+    if (way && !still() && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
+      e.preventDefault(); const book3d = way.closest('li').querySelector('.tome');
+      if (!book3d.classList.contains('opening')) { book3d.classList.add('opening'); setTimeout(() => { book3d.classList.remove('opening'); location.assign(way.href); }, OPEN_MS); }
+    }
     const hidden = e.target.closest('.hid'); if (hidden) unmask(hidden);
   });
   main.addEventListener('input', ({ target: t }) => {
@@ -323,7 +328,7 @@ const listen = () => {
 };
 
 const start = async () => {
-  document.title = TITLE; document.querySelector('.brand span').textContent = TITLE;
+  root.dataset.book = BOOKS.indexOf(BOOK) + 1; document.title = TITLE; document.querySelector('.brand span').textContent = TITLE;
   root.style.setProperty('--fs', `${get().fs}px`); themeLabel();
   const response = await fetch(BOOK.file);
   if (!response.ok) throw new Error(`${BOOK.file}: ${response.status}`);

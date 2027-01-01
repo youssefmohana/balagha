@@ -11,6 +11,10 @@
   @keyframes shake{25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
   .enter .intro>*,.enter .stage{animation:rise .7s cubic-bezier(.2,.7,.3,1) backwards}
   .enter .intro>:nth-child(2){animation-delay:.12s}.enter .intro>:nth-child(3){animation-delay:.22s}.enter .intro>:nth-child(4){animation-delay:.32s}.enter .stage{animation-delay:.75s}
+  .solid,.lid{transition:transform .6s cubic-bezier(.3,.7,.2,1)}.books li:hover .solid{transform:rotateX(-5deg) rotateY(-16deg) translateY(-8px)}.books li:hover .lid{transform:translateZ(calc(var(--d)/2)) rotateY(26deg)}
+  .books .opening .solid{transform:translateY(-8px) scale(1.1)}.books .opening .lid{transform:translateZ(calc(var(--d)/2)) rotateY(158deg);transition-duration:.85s}
+  @keyframes land{from{opacity:0;transform:translateY(-60px) rotate(4deg)}}
+  .enter .tome{animation:land .9s cubic-bezier(.2,.8,.3,1.1) .2s backwards}.enter .b2 .tome{animation-delay:.4s}.enter .books li>:not(.tome){animation:rise .6s ease-out .7s backwards}
   .enter .rim{animation:draw 1.5s ease-in-out backwards}.enter .arch::before{animation:up 1s cubic-bezier(.2,.7,.3,1) backwards}
   .enter .band{overflow:clip}.enter .band .tiles{inset-inline:-240px;animation:glide 1.8s cubic-bezier(.2,.7,.3,1)}
   .enter .wrap>h1,.enter .wrap>.lead,.enter .card,.enter .chap{animation:rise .55s ease-out backwards}

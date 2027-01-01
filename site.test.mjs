@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as lib from './site/js/lib.mjs';
 import { pageSheet } from './site/js/render.mjs';
 import { clean } from './site/js/store.mjs';
@@ -137,4 +141,24 @@ test('book 2: a hadith opens from its words, and has no surah, recitation or aya
 });
 test('book 2: every card offers four topics with one right', () => {
   for (const v of lib.cardDeck(cited2)) { const o = lib.cardOptions(v, cited2, Math.random); assert.equal(new Set(o).size, 4); assert.ok(o.includes(v.tp)); }
+});
+test('set-answer changes one answer in every copy and nothing else', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'balagha-'));
+  try {
+    for (const f of ['set-answer.mjs', 'build-book2-data.mjs', 'balagha-data.json', 'balagha-data-2.json', 'balagha-offline.html', 'mcp/server/data', 'site/js', 'site/data']) {
+      cpSync(fileURLToPath(new URL(f, import.meta.url)), join(dir, f), { recursive: true });
+    }
+    const text = (f) => readFileSync(join(dir, f), 'utf8'), run = (...args) => execFileSync(process.execPath, [join(dir, 'set-answer.mjs'), ...args], { stdio: 'pipe' });
+    const files = { 1: ['balagha-data.json', 'mcp/server/data/balagha.json', 'site/data/book.json', 'balagha-offline.html'], 2: ['balagha-data-2.json', 'mcp/server/data/balagha-2.json', 'site/data/book2.json'] };
+    for (const [b, n, old] of [['1', '1', 'أ'], ['2', '121', 'ب']]) {
+      const before = files[b].map(text);
+      run(b, n, 'د');
+      files[b].forEach((f, i) => assert.notEqual(text(f), before[i], f));
+      const changed = JSON.parse(text(files[b][0])).quiz[n - 1];
+      assert.equal(changed.answer_index, 3); assert.equal(changed.answer, changed.options[3]);
+      run(b, n, old);
+      files[b].forEach((f, i) => assert.equal(text(f), before[i], f));
+    }
+    for (const bad of [['3', '1', 'أ'], ['1', '999', 'أ'], ['1', '1', 'x'], []]) assert.throws(() => run(...bad));
+  } finally { rmSync(dir, { recursive: true }); }
 });

@@ -195,12 +195,23 @@ npm test    # Node 24: site logic, both MCP servers, and that all copies of the 
 
 | File | Purpose |
 |---|---|
+| `set-answer.mjs` | Changes the correct answer of an exercise in every copy of the data |
 | `build-site-data.mjs` | Rebuilds `site/data/book.json` and `site/fonts` from `balagha-offline.html` |
 | `build-book2-data.mjs` | Rebuilds `balagha-data-2.json` and its copy in `mcp/` from `site/data/book2.json`, which is the source for book 2 |
 | `build-icons.mjs` | Draws the logo SVGs. The PNG icons are `site/icons/app.svg` exported at 192 and 512 px |
 | `build-app-data.mjs` | Writes the data file for the separate Quran reader app: `node build-app-data.mjs "<app folder>/assets/balagha/balagha.json"`, then in the app folder run its tests and `.harness/run.sh lock` |
 | `build-page-map.mjs` | Rebuilds `page-starts.json`, the first ayah of each Mushaf page |
 | `mcp/src/index.js` | MCP server source. Rebuild inside `mcp/`: `npm install && npx esbuild src/index.js --bundle --platform=node --format=esm --outfile=server/index.js` |
+
+### Correct a quiz answer
+
+Give the book, the question number shown on the site, and the letter of the right option (أ ب ج د, in the order shown):
+
+```sh
+node set-answer.mjs 2 121 ب
+```
+
+This updates the website, the offline copy and the MCP data. Commit and push to publish it. Two files are not updated: the answer column in `balagha-data.xlsx` (book 1) and the packed `balagha-mcp.mcpb`.
 
 If you change `balagha-data.json`, copy it to `mcp/server/data/balagha.json` too. When you change files in `site/`, raise the `CACHE` number in `site/sw.js`.
 

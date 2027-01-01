@@ -11,7 +11,8 @@ export const verseTools = (v) => {
   const on = Boolean(get().saved[v.i]);
   return `<button data-act="play" data-i="${v.i}" aria-label="استمع إلى ${esc(v.ref)}">استمع</button>
     <button data-act="save" data-i="${v.i}" aria-pressed="${on}">${on ? 'في دفتري' : 'احفظ'}</button>
-    <button data-act="copy" data-i="${v.i}">انسخ</button>`;
+    <button data-act="copy" data-i="${v.i}">انسخ</button>
+    <button data-act="share" data-i="${v.i}">شارك</button>`;
 };
 
 export const card = (v, { inBook = true } = {}) => `<article class="card" id="v${v.i}">

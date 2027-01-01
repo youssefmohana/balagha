@@ -17,7 +17,7 @@ The interactive edition of *Durus fi al-Balagha al-Quraniyya* (Lessons in Qurani
 | الشواهد | 219 passages, searchable and filterable by topic. Modern spelling without diacritics finds Uthmani text |
 | التدرّب | 204 flashcards with spaced repetition, and the book's 46 exercises |
 | دفتري | Saved verses with the reader's notes, downloadable as a text file |
-| Everywhere | Search (`Ctrl+K` or `/`), recitation, copy with citation, light and dark themes, links to any verse or page |
+| Everywhere | Search (`Ctrl+K` or `/`), recitation, copy with citation, share a verse, resume at the same paragraph, light and dark modes, help (`?`), links to any verse or page |
 
 Bookmarks, notes and progress stay in the reader's browser. Nothing is collected. Playing a recitation loads audio from everyayah.com.
 

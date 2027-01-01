@@ -20,7 +20,7 @@ export const stage = (v) => `<p class="ask" id="ask">أي كلمة هي موضع
 export const stageAnswer = (v) => `<strong>${esc(label(v))}</strong> <a href="#v/${v.i}">اقرأ الشرح</a>`;
 
 export const home = (book, staged) => {
-  const { done, sec } = get(), units = book.sections.filter(isUnit);
+  const { done, sec, at } = get(), units = book.sections.filter(isUnit);
   const finished = units.filter((s) => done[s.i]).length;
   const detail = (s) => {
     const verses = s.p.reduce((n, b) => n + (b[0] === 'quiz' ? 0 : b[2].filter((r) => r.v != null).length), 0);
@@ -29,7 +29,7 @@ export const home = (book, staged) => {
   };
   return `<section class="hero"><svg class="ghost" aria-hidden="true"><use href="#ba"/></svg>
     <div class="intro"><h1 tabindex="-1">دروس في البلاغة القرآنية</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
-    <a class="go" href="#read/${sec ?? 0}">${sec == null ? 'ابدأ القراءة' : `تابع: ${esc(book.sections[sec]?.t ?? '')}`}</a></div>
+    <a class="go" href="#read/${sec ?? 0}${at == null ? '' : `/${at}`}">${sec == null ? 'ابدأ القراءة' : `تابع: ${esc(book.sections[sec]?.t ?? '')}`}</a></div>
     <div class="stage" id="stage">${stage(staged)}</div></section>
   <section class="wrap toc"><div class="head"><h2>محتويات الكتاب</h2><p>${finished ? `أتممت ${ar(finished)} من ${ar(units.length)} قسما` : 'تظهر نجمة حمراء بجوار كل قسم تُتمّه'}</p></div>
   ${chapters(book.sections).map(([ch, list]) => `<div class="chap"><h3>${esc(ch)}</h3><ul>${list.map((s) => `<li><a href="#read/${s.i}" class="${done[s.i] ? 'done' : ''}">${star}<span>${esc(s.t)}${done[s.i] ? '<i class="sr"> (أتممته)</i>' : ''}</span><small>${detail(s)}</small></a></li>`).join('')}</ul></div>`).join('')}</section>`;

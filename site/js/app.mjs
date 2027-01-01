@@ -48,7 +48,7 @@ const flash = (id) => {
 };
 const showSection = (i, target) => {
   const section = book.sections[i] ?? book.sections[0];
-  set({ sec: section.i });
+  if (section.i !== get().sec) set({ sec: section.i, at: null });
   main.innerHTML = views.read(book, section);
   $('tocbox').open = matchMedia('(min-width:1000px)').matches;
   const here = $('side').querySelector('[aria-current]');
@@ -61,7 +61,10 @@ const drawList = () => { stop(); $('list').innerHTML = views.verseList(index, $(
 
 const routes = {
   home: () => { staged ??= book.verses[216]; main.innerHTML = views.home(book, staged); },
-  read: (i, k) => showSection(i == null ? get().sec ?? 0 : Number(i), k != null && `b${Number(k)}`),
+  read: (i, k) => {
+    const { sec, at } = get(), para = i == null ? at : k;
+    return showSection(i == null ? sec ?? 0 : Number(i), para != null && `b${Number(para)}`);
+  },
   page: (p) => { const t = pageTarget(book.sections, Number(p)); return showSection(t.i, `pg${t.page}`); },
   at: (i) => showSection(sectionOf(Number(i))?.i ?? 0, `t${Number(i)}`),
   surahs: () => { main.innerHTML = views.surahs(book); return 'السور'; },
@@ -76,7 +79,7 @@ const NAV = { page: 'read', at: 'read', surah: 'surahs', v: 'verses', quiz: 'car
 const go = () => {
   const [name, ...args] = location.hash.slice(1).split('/');
   const route = Object.hasOwn(routes, name) ? name : 'home';
-  stop(); $('search').close(); scrollTo(0, 0);
+  stop(); $('search').close(); $('help').close(); scrollTo(0, 0);
   const title = routes[route](...args);
   document.title = title ? `${title} | ${TITLE}` : TITLE;
   document.querySelectorAll('#nav a').forEach((a) => (a.dataset.nav === (NAV[route] ?? route) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
@@ -101,6 +104,13 @@ const cite = (v) => `﴿${plain(v.m)}﴾ [${v.ref}]\n${label(v)}\n${v.ex}\n(د. 
 const actions = {
   play: (b) => play(b, book.verses[b.dataset.i]),
   copy: (b) => navigator.clipboard.writeText(cite(book.verses[b.dataset.i])).then(() => toast('نُسخت الآية مع الشرح والمصدر'), () => toast('تعذر النسخ من هذا المتصفح')),
+  share: async (b) => {
+    const url = `${location.origin}${location.pathname}#v/${b.dataset.i}`, { ref } = book.verses[b.dataset.i];
+    try {
+      if (navigator.share) await navigator.share({ title: `${ref} | ${TITLE}`, url });
+      else { await navigator.clipboard.writeText(url); toast('نُسخ رابط الآية'); }
+    } catch (error) { if (error.name !== 'AbortError') toast('تعذرت المشاركة من هذا المتصفح'); }
+  },
   save: (b) => {
     const { saved } = get(), { i } = b.dataset, had = Boolean(saved[i]);
     if (had && saved[i].note && !confirm('ستُحذف ملاحظتك على هذه الآية أيضا. هل تزيلها من دفترك؟')) return;
@@ -145,7 +155,7 @@ const actions = {
     .map(([i, x]) => cite(book.verses[i]) + (x?.note ? `\nملاحظتي: ${x.note}` : '')).join('\n\n---\n\n')),
 };
 
-const openSearch = () => { if (!$('search').open) { $('search').showModal(); $('q').select(); } };
+const openSearch = () => { if (!document.querySelector('dialog[open]')) { $('search').showModal(); $('q').select(); } };
 const runSearch = () => {
   const found = search(index, $('q').value), any = Object.values(found).some((x) => x.length);
   $('hits').innerHTML = any ? views.hits(found) : $('q').value.trim() ? '<p class="empty">لا توجد نتائج. جرّب كلمة واحدة من دون تشكيل.</p>' : '';
@@ -153,7 +163,20 @@ const runSearch = () => {
 const debounce = (fn) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, TYPING_MS); }; };
 const searchSoon = debounce(runSearch), listSoon = debounce(() => { if ($('vq')) { shown = views.pageSize; drawList(); } });
 const isDark = () => (root.dataset.theme ?? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark';
-const themeLabel = () => { $('theme').textContent = isDark() ? 'فاتح' : 'داكن'; };
+const themeLabel = () => {
+  const dark = isDark(), text = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
+  $('theme').querySelector('use').setAttribute('href', dark ? '#sun' : '#moon');
+  $('theme').querySelector('span').textContent = text; $('theme').setAttribute('aria-label', text); $('theme').title = text;
+  document.querySelector('meta[name=theme-color]').content = dark ? '#142a73' : '#ffffff';
+};
+const openHelp = () => { if (!document.querySelector('dialog[open]')) $('help').showModal(); };
+const TOP = 200; // less scrolling than this counts as the start of the section
+const markPlace = () => {
+  if (!$('txt')) return;
+  const block = scrollY < TOP ? null : [...$('txt').querySelectorAll('[id^=b]')].find((e) => e.getBoundingClientRect().bottom > innerHeight / 2);
+  const at = block ? Number(block.id.slice(1)) : null;
+  if (at !== get().at) set({ at });
+};
 
 const listen = () => {
   document.addEventListener('click', (e) => {
@@ -178,17 +201,18 @@ const listen = () => {
   });
   document.addEventListener('keydown', (e) => {
     const typing = e.target.closest('input,textarea,select');
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } else if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } else if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); } else if (['?', '؟'].includes(e.key) && !typing) openHelp();
     if (e.target.classList.contains('hid') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); unmask(e.target); }
-    if (typing || e.ctrlKey || e.altKey || e.metaKey || !$('txt') || $('search').open) return;
+    if (typing || e.ctrlKey || e.altKey || e.metaKey || !$('txt') || document.querySelector('dialog[open]')) return;
     const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key], to = get().sec + step;
     if (step && book.sections[to]) location.hash = `read/${to}`;
   });
-  $('find').onclick = openSearch; $('q').oninput = searchSoon;
+  $('find').onclick = openSearch; $('helper').onclick = openHelp; $('q').oninput = searchSoon;
   $('hits').onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); $('search').close(); visit(a.hash); } };
   $('skip').onclick = (e) => { e.preventDefault(); main.focus(); };
   $('theme').onclick = () => { const theme = isDark() ? 'light' : 'dark'; root.dataset.theme = theme; set({ theme }); themeLabel(); };
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', themeLabel);
+  addEventListener('scroll', debounce(markPlace), { passive: true });
   addEventListener('hashchange', go);
 };
 

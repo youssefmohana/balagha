@@ -67,6 +67,7 @@ test('damaged saved state falls back to defaults instead of breaking the page', 
     assert.equal(s.fs, 19); assert.deepEqual(s.ans, {}); assert.deepEqual(s.saved, {});
   }
   assert.equal(clean({ fs: 22, sec: 3 }).sec, 3);
+  assert.equal(clean({ at: 7 }).at, 7); assert.equal(clean({ at: 'x' }).at, null);
 });
 test('offline cache list names only files that exist', () => {
   const sw = readFileSync(new URL('./site/sw.js', import.meta.url), 'utf8');

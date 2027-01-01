@@ -150,13 +150,13 @@ test('set-answer changes one answer in every copy and nothing else', () => {
     }
     const text = (f) => readFileSync(join(dir, f), 'utf8'), run = (...args) => execFileSync(process.execPath, [join(dir, 'set-answer.mjs'), ...args], { stdio: 'pipe' });
     const files = { 1: ['balagha-data.json', 'mcp/server/data/balagha.json', 'site/data/book.json', 'balagha-offline.html'], 2: ['balagha-data-2.json', 'mcp/server/data/balagha-2.json', 'site/data/book2.json'] };
-    for (const [b, n, old] of [['1', '1', 'أ'], ['2', '121', 'ب']]) {
-      const before = files[b].map(text);
-      run(b, n, 'د');
+    for (const [b, n] of [['1', '1'], ['2', '121']]) {
+      const before = files[b].map(text), old = JSON.parse(before[0]).quiz[n - 1].answer_index, other = (old + 1) % 4;
+      run(b, n, 'أبجد'[other]);
       files[b].forEach((f, i) => assert.notEqual(text(f), before[i], f));
       const changed = JSON.parse(text(files[b][0])).quiz[n - 1];
-      assert.equal(changed.answer_index, 3); assert.equal(changed.answer, changed.options[3]);
-      run(b, n, old);
+      assert.equal(changed.answer_index, other); assert.equal(changed.answer, changed.options[other]);
+      run(b, n, 'أبجد'[old]);
       files[b].forEach((f, i) => assert.equal(text(f), before[i], f));
     }
     for (const bad of [['3', '1', 'أ'], ['1', '999', 'أ'], ['1', '1', 'x'], []]) assert.throws(() => run(...bad));

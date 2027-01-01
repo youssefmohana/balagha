@@ -208,7 +208,7 @@ npm test    # Node 24: site logic, both MCP servers, and that all copies of the 
 Give the book, the question number shown on the site, and the letter of the right option (أ ب ج د, in the order shown):
 
 ```sh
-node set-answer.mjs 2 121 ب
+node set-answer.mjs 2 121 ج
 ```
 
 This updates the website, the offline copy and the MCP data. Commit and push to publish it. Two files are not updated: the answer column in `balagha-data.xlsx` (book 1) and the packed `balagha-mcp.mcpb`.

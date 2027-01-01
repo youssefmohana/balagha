@@ -1,6 +1,6 @@
-{"manifest_version":"0.3","name":"balagha-mcp","display_name":"البلاغة القرآنية","version":"1.0.2",
-"description":"Look up the rhetorical devices (balagha) of Quran verses, with the author's explanation, from the book Fusul fi al-Balagha al-Quraniyya.",
+{"manifest_version":"0.3","name":"balagha-mcp","display_name":"البلاغة القرآنية","version":"1.1.0",
+"description":"Look up the rhetorical devices (balagha) of Quran verses and hadiths, with the author's explanation, from the books Fusul fi al-Balagha al-Quraniyya and Balaghat al-Quran wa al-Hadith.",
 "author":{"name":"Hossam H. Sallam"},
 "server":{"type":"node","entry_point":"server/index.js","mcp_config":{"command":"node","args":["${__dirname}/server/index.js"],"env":{}}},
-"tools":[{"name":"get_ayah_balagha","description":"Balagha of one ayah or a range"},{"name":"get_surah_balagha","description":"All verses of a surah covered in the book"},{"name":"search_balagha","description":"Search verses, devices and explanations"},{"name":"list_devices","description":"List rhetorical devices with counts"},{"name":"get_device","description":"Explanation and examples of a device"},{"name":"get_book_page","description":"Full text of book pages"},{"name":"get_quiz","description":"Exercises with answers"}],
+"tools":[{"name":"get_ayah_balagha","description":"Balagha of one ayah or a range"},{"name":"get_surah_balagha","description":"All verses of a surah covered in the books"},{"name":"search_balagha","description":"Search verses, hadiths, devices and explanations"},{"name":"list_devices","description":"List rhetorical devices with counts"},{"name":"get_device","description":"Explanation and examples of a device"},{"name":"get_book_page","description":"Full text of the pages of either book"},{"name":"get_quiz","description":"Exercises with answers"}],
 "compatibility":{"platforms":["win32","darwin","linux"],"runtimes":{"node":">=18.0.0"}}}

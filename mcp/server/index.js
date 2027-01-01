@@ -1,4 +1,3 @@
-import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -6,11 +5,15 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+var __export = (target, all2) => {
+  for (var name in all2)
+    __defProp(target, name, { get: all2[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -3933,7 +3936,7 @@ var require_fast_uri = __commonJS({
         throw new Error(MALFORMED_HOST_ERROR);
       }
       canonicalizeHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP);
-      const encodedASCIIHost = resolvedHost && resolvedHost.indexOf("%") !== -1 && !new RegExp("\\P{ASCII}", "u").test(resolvedHost);
+      const encodedASCIIHost = resolvedHost && resolvedHost.indexOf("%") !== -1 && !/\P{ASCII}/u.test(resolvedHost);
       if (resolved.error && !encodedASCIIHost) {
         throw new Error(resolved.error);
       }
@@ -4473,19 +4476,19 @@ var require_core = __commonJS({
         this.addKeyword("$async");
       }
       _addDefaultMetaSchema() {
-        const { $data, meta: meta2, schemaId } = this.opts;
+        const { $data, meta, schemaId } = this.opts;
         let _dataRefSchema = $dataRefSchema;
         if (schemaId === "id") {
           _dataRefSchema = { ...$dataRefSchema };
           _dataRefSchema.id = _dataRefSchema.$id;
           delete _dataRefSchema.$id;
         }
-        if (meta2 && $data)
+        if (meta && $data)
           this.addMetaSchema(_dataRefSchema, _dataRefSchema[schemaId], false);
       }
       defaultMeta() {
-        const { meta: meta2, schemaId } = this.opts;
-        return this.opts.defaultMeta = typeof meta2 == "object" ? meta2[schemaId] || meta2 : void 0;
+        const { meta, schemaId } = this.opts;
+        return this.opts.defaultMeta = typeof meta == "object" ? meta[schemaId] || meta : void 0;
       }
       validate(schemaKeyRef, data) {
         let v;
@@ -4505,12 +4508,12 @@ var require_core = __commonJS({
         const sch = this._addSchema(schema, _meta);
         return sch.validate || this._compileSchemaEnv(sch);
       }
-      compileAsync(schema, meta2) {
+      compileAsync(schema, meta) {
         if (typeof this.opts.loadSchema != "function") {
           throw new Error("options.loadSchema should be a function");
         }
         const { loadSchema } = this.opts;
-        return runCompileAsync.call(this, schema, meta2);
+        return runCompileAsync.call(this, schema, meta);
         async function runCompileAsync(_schema, _meta) {
           await loadMetaSchema.call(this, _schema.$schema);
           const sch = this._addSchema(_schema, _meta);
@@ -4542,7 +4545,7 @@ var require_core = __commonJS({
           if (!this.refs[ref])
             await loadMetaSchema.call(this, _schema.$schema);
           if (!this.refs[ref])
-            this.addSchema(_schema, ref, meta2);
+            this.addSchema(_schema, ref, meta);
         }
         async function _loadSchema(ref) {
           const p = this._loading[ref];
@@ -4759,7 +4762,7 @@ var require_core = __commonJS({
           }
         }
       }
-      _addSchema(schema, meta2, baseId, validateSchema = this.opts.validateSchema, addSchema = this.opts.addUsedSchema) {
+      _addSchema(schema, meta, baseId, validateSchema = this.opts.validateSchema, addSchema = this.opts.addUsedSchema) {
         let id;
         const { schemaId } = this.opts;
         if (typeof schema == "object") {
@@ -4775,7 +4778,7 @@ var require_core = __commonJS({
           return sch;
         baseId = (0, resolve_1.normalizeId)(id || baseId);
         const localRefs = resolve_1.getSchemaRefs.call(this, schema, baseId);
-        sch = new compile_1.SchemaEnv({ schema, schemaId, meta: meta2, baseId, localRefs });
+        sch = new compile_1.SchemaEnv({ schema, schemaId, meta, baseId, localRefs });
         this._cache.set(sch.schema, sch);
         if (addSchema && !baseId.startsWith("#")) {
           if (baseId)
@@ -11139,7 +11142,7 @@ ZodNaN.create = (params) => {
     ...processCreateParams(params)
   });
 };
-var BRAND = Symbol("zod_brand");
+var BRAND = /* @__PURE__ */ Symbol("zod_brand");
 var ZodBranded = class extends ZodType {
   _parse(input) {
     const { ctx } = this._processInputParams(input);
@@ -11341,14 +11344,14 @@ var ostring = () => stringType().optional();
 var onumber = () => numberType().optional();
 var oboolean = () => booleanType().optional();
 var coerce = {
-  string: (arg) => ZodString.create({ ...arg, coerce: true }),
-  number: (arg) => ZodNumber.create({ ...arg, coerce: true }),
-  boolean: (arg) => ZodBoolean.create({
+  string: ((arg) => ZodString.create({ ...arg, coerce: true })),
+  number: ((arg) => ZodNumber.create({ ...arg, coerce: true })),
+  boolean: ((arg) => ZodBoolean.create({
     ...arg,
     coerce: true
-  }),
-  bigint: (arg) => ZodBigInt.create({ ...arg, coerce: true }),
-  date: (arg) => ZodDate.create({ ...arg, coerce: true })
+  })),
+  bigint: ((arg) => ZodBigInt.create({ ...arg, coerce: true })),
+  date: ((arg) => ZodDate.create({ ...arg, coerce: true }))
 };
 var NEVER = INVALID;
 
@@ -11399,7 +11402,6 @@ function $constructor(name, initializer3, params) {
   Object.defineProperty(_, "name", { value: name });
   return _;
 }
-var $brand = Symbol("zod_brand");
 var $ZodAsyncError = class extends Error {
   constructor() {
     super(`Encountered Promise during synchronous parse. Use .parseAsync() instead.`);
@@ -13903,21 +13905,19 @@ function en_default2() {
 }
 
 // node_modules/zod/v4/core/registries.js
-var $output = Symbol("ZodOutput");
-var $input = Symbol("ZodInput");
 var $ZodRegistry = class {
   constructor() {
     this._map = /* @__PURE__ */ new Map();
     this._idmap = /* @__PURE__ */ new Map();
   }
   add(schema, ..._meta) {
-    const meta2 = _meta[0];
-    this._map.set(schema, meta2);
-    if (meta2 && typeof meta2 === "object" && "id" in meta2) {
-      if (this._idmap.has(meta2.id)) {
-        throw new Error(`ID ${meta2.id} already exists in the registry`);
+    const meta = _meta[0];
+    this._map.set(schema, meta);
+    if (meta && typeof meta === "object" && "id" in meta) {
+      if (this._idmap.has(meta.id)) {
+        throw new Error(`ID ${meta.id} already exists in the registry`);
       }
-      this._idmap.set(meta2.id, schema);
+      this._idmap.set(meta.id, schema);
     }
     return this;
   }
@@ -13927,9 +13927,9 @@ var $ZodRegistry = class {
     return this;
   }
   remove(schema) {
-    const meta2 = this._map.get(schema);
-    if (meta2 && typeof meta2 === "object" && "id" in meta2) {
-      this._idmap.delete(meta2.id);
+    const meta = this._map.get(schema);
+    if (meta && typeof meta === "object" && "id" in meta) {
+      this._idmap.delete(meta.id);
     }
     this._map.delete(schema);
     return this;
@@ -14858,9 +14858,9 @@ var JSONSchemaGenerator = class {
         }
       }
     }
-    const meta2 = this.metadataRegistry.get(schema);
-    if (meta2)
-      Object.assign(result.schema, meta2);
+    const meta = this.metadataRegistry.get(schema);
+    if (meta)
+      Object.assign(result.schema, meta);
     if (this.io === "input" && isTransforming(schema)) {
       delete result.schema.examples;
       delete result.schema.default;
@@ -15182,10 +15182,10 @@ var ZodMiniType = /* @__PURE__ */ $constructor("ZodMiniType", (inst, def) => {
   };
   inst.clone = (_def, params) => clone(inst, _def, params);
   inst.brand = () => inst;
-  inst.register = (reg, meta2) => {
-    reg.add(inst, meta2);
+  inst.register = ((reg, meta) => {
+    reg.add(inst, meta);
     return inst;
-  };
+  });
 });
 var ZodMiniObject = /* @__PURE__ */ $constructor("ZodMiniObject", (inst, def) => {
   $ZodObject.init(inst, def);
@@ -15464,10 +15464,10 @@ var ZodType2 = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
   };
   inst.clone = (def2, params) => clone(inst, def2, params);
   inst.brand = () => inst;
-  inst.register = (reg, meta2) => {
-    reg.add(inst, meta2);
+  inst.register = ((reg, meta) => {
+    reg.add(inst, meta);
     return inst;
-  };
+  });
   inst.parse = (data, params) => parse2(inst, data, params, { callee: inst.parse });
   inst.safeParse = (data, params) => safeParse3(inst, data, params);
   inst.parseAsync = async (data, params) => parseAsync2(inst, data, params, { callee: inst.parseAsync });
@@ -17641,7 +17641,7 @@ function isTerminal(status) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/Options.js
-var ignoreOverride = Symbol("Let zodToJsonSchema decide on which parser to use");
+var ignoreOverride = /* @__PURE__ */ Symbol("Let zodToJsonSchema decide on which parser to use");
 var defaultOptions = {
   name: void 0,
   $refStrategy: "root",
@@ -20631,13 +20631,13 @@ var Server = class extends Protocol {
 };
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/completable.js
-var COMPLETABLE_SYMBOL = Symbol.for("mcp.completable");
+var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
 function isCompletable(schema) {
   return !!schema && typeof schema === "object" && COMPLETABLE_SYMBOL in schema;
 }
 function getCompleter(schema) {
-  const meta2 = schema[COMPLETABLE_SYMBOL];
-  return meta2?.complete;
+  const meta = schema[COMPLETABLE_SYMBOL];
+  return meta?.complete;
 }
 var McpZodTypeKind;
 (function(McpZodTypeKind2) {
@@ -21667,14 +21667,19 @@ var StdioServerTransport = class {
 
 // src/index.js
 import { readFileSync } from "node:fs";
-var db = JSON.parse(readFileSync(new URL("./data/balagha.json", import.meta.url), "utf8"));
-var { records, surahs, quiz, pages, meta } = db;
+var books = ["balagha.json", "balagha-2.json"].map((f) => JSON.parse(readFileSync(new URL(`./data/${f}`, import.meta.url), "utf8")));
+var { surahs } = books[0];
+var titleOf = (book) => books[book - 1].meta.title;
+var all = (key) => books.flatMap((b, i) => b[key].map((x) => ({ ...x, book: i + 1 })));
+var records = all("records");
+var quiz = all("quiz");
+var pages = all("pages");
 var strip = (s) => s.replace(/[\u064b-\u065f\u06d6-\u06ed\u08d0-\u08ff\u0640۝۞*]/g, "").replace(/[إأآٱ]/g, "\u0627").replace(/ى/g, "\u064A").replace(/ة/g, "\u0647").replace(/ؤ/g, "\u0648").replace(/ئ/g, "\u064A").replace(/ء/g, "").replace(/\u0670/g, "").replace(/ا+/g, "\u0627").replace(/[^\u0621-\u064a0-9a-zA-Z]/g, "");
 var ayahKey = (s) => strip(s) + "|" + strip(s.replace(/[وى]\u0670/g, "\u0627").replace(/\u0670/g, "\u0627"));
 var index = records.map((r) => ({
   r,
   ayah: ayahKey(r.ayah_text),
-  label: strip(`${r.surah_name} ${r.topic} ${r.device}`),
+  label: strip(`${r.surah_name ?? r.ref} ${r.topic} ${r.device}`),
   body: strip(`${r.lead} ${r.explanation}`)
 }));
 var surahKeys = surahs.map((n) => strip(n).replace(/^ال/, ""));
@@ -21687,13 +21692,13 @@ var findSurah = (v) => {
 };
 var fmt = (r) => [
   `### ${r.ref}`,
-  `\uFD3F${r.highlighted_text}\uFD3E`,
+  r.surah ? `\uFD3F${r.highlighted_text}\uFD3E` : `\xAB${r.highlighted_text}\xBB`,
   `- \u0627\u0644\u0628\u0627\u0628: ${r.chapter} > ${r.topic}`,
   `- \u0627\u0644\u0638\u0627\u0647\u0631\u0629: ${r.device}`,
   r.highlighted.length ? `- \u0645\u0648\u0636\u0639 \u0627\u0644\u0634\u0627\u0647\u062F: ${r.highlighted.join("\u060C ")}` : null,
-  `- \u062A\u0645\u0647\u064A\u062F \u0627\u0644\u0645\u0624\u0644\u0641: ${r.lead}`,
+  r.lead ? `- \u062A\u0645\u0647\u064A\u062F \u0627\u0644\u0645\u0624\u0644\u0641: ${r.lead}` : null,
   `- \u0627\u0644\u0634\u0631\u062D: ${r.explanation}`,
-  `- \u0627\u0644\u0645\u0635\u062F\u0631: ${meta.title}\u060C ${meta.author}\u060C \u0635 ${r.page}`
+  `- \u0627\u0644\u0645\u0635\u062F\u0631: ${titleOf(r.book)}\u060C ${books[r.book - 1].meta.author}\u060C \u0635 ${r.page}`
 ].filter(Boolean).join("\n");
 var text = (t) => ({ content: [{ type: "text", text: t }] });
 var fail = (t) => ({ content: [{ type: "text", text: t }], isError: true });
@@ -21703,44 +21708,46 @@ ${rows.slice(offset, offset + limit).map(fmt).join("\n\n")}` + (rows.length > of
 
 \u0627\u0644\u0645\u0639\u0631\u0648\u0636 ${offset + 1}-${offset + limit}. \u0644\u0644\u0645\u0632\u064A\u062F: offset=${offset + limit}` : ""));
 var ro = { readOnlyHint: true, openWorldHint: false };
+var inBook = (book) => (x) => !book || x.book === book;
+var bookArg = external_exports.number().int().min(1).max(books.length).optional().describe(`Which book: ${books.map((b, i) => `${i + 1} = ${b.meta.title}`).join(", ")}. Both when omitted.`);
 var surahArg = external_exports.union([external_exports.number().int(), external_exports.string()]).describe("Surah number 1-114 or Arabic name, e.g. 2 or \u0627\u0644\u0628\u0642\u0631\u0629");
-var server = new McpServer({ name: "balagha-mcp", version: "1.0.2" }, {
-  instructions: `Rhetoric (balagha) of Quran verses from \xAB${meta.title}\xBB by ${meta.author}. ${records.length} entries. It covers only the verses the author cites; if a verse is missing, say so instead of guessing. Cite the page. Text between ** ** is the word the author highlighted.`
+var server = new McpServer({ name: "balagha-mcp", version: "1.1.0" }, {
+  instructions: `Rhetoric (balagha) of Quran verses and hadiths from two books by ${books[0].meta.author}: ${books.map((b, i) => `${i + 1} \xAB${b.meta.title}\xBB, ${b.records.length} entries`).join("; ")}. They cover only the passages the author cites; if one is missing, say so instead of guessing. Cite the book and page, since page numbers repeat between the books. Text between ** ** is the word the author highlighted.`
 });
 server.registerTool("get_ayah_balagha", {
   title: "\u0628\u0644\u0627\u063A\u0629 \u0622\u064A\u0629",
   annotations: ro,
-  description: "Get every rhetorical device the book explains for an ayah (or ayah range).",
-  inputSchema: { surah: surahArg, ayah: external_exports.number().int().min(1), ayah_to: external_exports.number().int().min(1).optional() }
-}, async ({ surah, ayah, ayah_to }) => {
+  description: "Get every rhetorical device the books explain for an ayah (or ayah range).",
+  inputSchema: { surah: surahArg, ayah: external_exports.number().int().min(1), ayah_to: external_exports.number().int().min(1).optional(), book: bookArg }
+}, async ({ surah, ayah, ayah_to, book }) => {
   const s = findSurah(surah);
   if (!s) return fail(`\u0633\u0648\u0631\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629: ${surah}`);
   const end = Math.max(ayah, ayah_to ?? ayah);
-  const rows = records.filter((r) => r.surah === s && r.ayah_from <= end && r.ayah_to >= ayah);
+  const rows = records.filter(inBook(book)).filter((r) => r.surah === s && r.ayah_from <= end && r.ayah_to >= ayah);
   if (rows.length) return many(rows, `\u0634\u0648\u0627\u0647\u062F ${surahs[s - 1]} ${ayah}${end > ayah ? "-" + end : ""}`);
-  const near = [...new Set(records.filter((r) => r.surah === s).map((r) => r.ref))];
-  return text(`\u0644\u0645 \u064A\u062A\u0646\u0627\u0648\u0644 \u0627\u0644\u0643\u062A\u0627\u0628 \u0647\u0630\u0647 \u0627\u0644\u0622\u064A\u0629. ${near.length ? "\u0627\u0644\u0648\u0627\u0631\u062F \u0645\u0646 \u0627\u0644\u0633\u0648\u0631\u0629: " + near.join(" | ") : "\u0648\u0644\u0645 \u064A\u0633\u062A\u0634\u0647\u062F \u0628\u0647\u0630\u0647 \u0627\u0644\u0633\u0648\u0631\u0629."}`);
+  const near = [...new Set(records.filter(inBook(book)).filter((r) => r.surah === s).map((r) => r.ref))];
+  return text(`${book ? "\u0644\u0645 \u064A\u062A\u0646\u0627\u0648\u0644 \u0627\u0644\u0643\u062A\u0627\u0628" : "\u0644\u0645 \u064A\u062A\u0646\u0627\u0648\u0644 \u0627\u0644\u0643\u062A\u0627\u0628\u0627\u0646"} \u0647\u0630\u0647 \u0627\u0644\u0622\u064A\u0629. ${near.length ? "\u0627\u0644\u0648\u0627\u0631\u062F \u0645\u0646 \u0627\u0644\u0633\u0648\u0631\u0629: " + near.join(" | ") : "\u0648\u0644\u0627 \u0634\u0627\u0647\u062F \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u0633\u0648\u0631\u0629."}`);
 });
 server.registerTool("get_surah_balagha", {
   title: "\u0634\u0648\u0627\u0647\u062F \u0633\u0648\u0631\u0629",
   annotations: ro,
-  description: "List all verses of a surah that the book analyses, with their devices and explanations.",
-  inputSchema: { surah: surahArg, limit: external_exports.number().int().min(1).max(50).default(20), offset: external_exports.number().int().min(0).default(0) }
-}, async ({ surah, limit, offset }) => {
+  description: "List all verses of a surah that the books analyse, with their devices and explanations.",
+  inputSchema: { surah: surahArg, limit: external_exports.number().int().min(1).max(50).default(20), offset: external_exports.number().int().min(0).default(0), book: bookArg }
+}, async ({ surah, limit, offset, book }) => {
   const s = findSurah(surah);
   if (!s) return fail(`\u0633\u0648\u0631\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629: ${surah}`);
-  const rows = records.filter((r) => r.surah === s).sort((a, b) => a.ayah_from - b.ayah_from);
-  return rows.length ? many(rows, `\u0634\u0648\u0627\u0647\u062F \u0633\u0648\u0631\u0629 ${surahs[s - 1]}`, limit, offset) : text(`\u0644\u0645 \u064A\u0633\u062A\u0634\u0647\u062F \u0627\u0644\u0643\u062A\u0627\u0628 \u0628\u0633\u0648\u0631\u0629 ${surahs[s - 1]}.`);
+  const rows = records.filter(inBook(book)).filter((r) => r.surah === s).sort((a, b) => a.ayah_from - b.ayah_from);
+  return rows.length ? many(rows, `\u0634\u0648\u0627\u0647\u062F \u0633\u0648\u0631\u0629 ${surahs[s - 1]}`, limit, offset) : text(`\u0644\u0627 \u0634\u0627\u0647\u062F \u0645\u0646 \u0633\u0648\u0631\u0629 ${surahs[s - 1]}.`);
 });
 server.registerTool("search_balagha", {
   title: "\u0628\u062D\u062B",
   annotations: ro,
-  description: "Search verse text, device names and explanations in Arabic. Diacritics and hamza forms are ignored.",
-  inputSchema: { query: external_exports.string().min(2), limit: external_exports.number().int().min(1).max(30).default(10), offset: external_exports.number().int().min(0).default(0) }
-}, async ({ query, limit, offset }) => {
+  description: "Search verse and hadith text, device names and explanations in Arabic. Diacritics and hamza forms are ignored.",
+  inputSchema: { query: external_exports.string().min(2), limit: external_exports.number().int().min(1).max(30).default(10), offset: external_exports.number().int().min(0).default(0), book: bookArg }
+}, async ({ query, limit, offset, book }) => {
   const q = strip(query), words = query.split(/\s+/).map(strip).filter((w) => w.length > 1);
   if (!q) return fail("\u0627\u0643\u062A\u0628 \u0643\u0644\u0645\u0629 \u0639\u0631\u0628\u064A\u0629 \u0644\u0644\u0628\u062D\u062B.");
-  const rows = index.map((x) => {
+  const rows = index.filter((x) => inBook(book)(x.r)).map((x) => {
     let n = 0;
     if (x.ayah.includes(q)) n += 10;
     if (x.label.includes(q)) n += 8;
@@ -21754,13 +21761,13 @@ server.registerTool("search_balagha", {
 server.registerTool("list_devices", {
   title: "\u0641\u0647\u0631\u0633 \u0627\u0644\u0638\u0648\u0627\u0647\u0631",
   annotations: ro,
-  description: "List chapters, topics and rhetorical devices with the number of verses for each.",
-  inputSchema: { topic: external_exports.string().optional().describe("Optional filter by chapter or topic, e.g. \u0627\u0644\u0627\u0633\u062A\u0639\u0627\u0631\u0629") }
-}, async ({ topic }) => {
+  description: "List chapters, topics and rhetorical devices with the number of passages for each, book by book.",
+  inputSchema: { topic: external_exports.string().optional().describe("Optional filter by chapter or topic, e.g. \u0627\u0644\u0627\u0633\u062A\u0639\u0627\u0631\u0629"), book: bookArg }
+}, async ({ topic, book }) => {
   const k = topic ? strip(topic) : "", tree = /* @__PURE__ */ new Map();
-  for (const r of records) {
+  for (const r of records.filter(inBook(book))) {
     if (k && !strip(r.chapter + r.topic).includes(k)) continue;
-    const t = `${r.chapter} > ${r.topic}`;
+    const t = `${titleOf(r.book)}: ${r.chapter} > ${r.topic}`;
     if (!tree.has(t)) tree.set(t, /* @__PURE__ */ new Map());
     tree.get(t).set(r.device, (tree.get(t).get(r.device) ?? 0) + 1);
   }
@@ -21771,34 +21778,34 @@ ${[...m].map(([d, n]) => `- ${d}: ${n}`).join("\n")}`).join("\n\n"));
 server.registerTool("get_device", {
   title: "\u0638\u0627\u0647\u0631\u0629 \u0628\u0644\u0627\u063A\u064A\u0629",
   annotations: ro,
-  description: "Get the author's explanation and all example verses for a rhetorical device or topic, e.g. \u0627\u0644\u0627\u0644\u062A\u0641\u0627\u062A, \u0627\u0633\u062A\u0639\u0627\u0631\u0629 \u0645\u0643\u0646\u064A\u0629, \u0627\u0644\u062A\u0646\u0643\u064A\u0631.",
-  inputSchema: { device: external_exports.string().min(2), limit: external_exports.number().int().min(1).max(50).default(15), offset: external_exports.number().int().min(0).default(0) }
-}, async ({ device, limit, offset }) => {
+  description: "Get the author's explanation and all examples of a rhetorical device or topic, e.g. \u0627\u0644\u0627\u0644\u062A\u0641\u0627\u062A, \u0627\u0633\u062A\u0639\u0627\u0631\u0629 \u0645\u0643\u0646\u064A\u0629, \u0627\u0644\u062A\u0646\u0643\u064A\u0631.",
+  inputSchema: { device: external_exports.string().min(2), limit: external_exports.number().int().min(1).max(50).default(15), offset: external_exports.number().int().min(0).default(0), book: bookArg }
+}, async ({ device, limit, offset, book }) => {
   const w = device.split(/\s+/).map((x) => strip(x).replace(/^ال/, "")).filter((x) => x.length > 1);
-  const rows = w.length ? index.filter((x) => w.every((y) => x.label.includes(y))).map((x) => x.r) : [];
+  const rows = w.length ? index.filter((x) => inBook(book)(x.r) && w.every((y) => x.label.includes(y))).map((x) => x.r) : [];
   return rows.length ? many(rows, device, limit, offset) : text(`\u0644\u0627 \u062A\u0648\u062C\u062F \u0638\u0627\u0647\u0631\u0629 \u0628\u0627\u0633\u0645 \xAB${device}\xBB. \u0627\u0633\u062A\u062E\u062F\u0645 list_devices \u0623\u0648 search_balagha.`);
 });
 server.registerTool("get_book_page", {
   title: "\u0646\u0635 \u0635\u0641\u062D\u0629",
   annotations: ro,
-  description: "Get the full text of 1 to 5 consecutive pages of the book (pages 1-170).",
-  inputSchema: { page: external_exports.number().int().min(1).max(170), count: external_exports.number().int().min(1).max(5).default(1) }
-}, async ({ page, count }) => {
-  const rows = pages.filter((p) => p.page >= page && p.page < page + count);
+  description: `Get the full text of 1 to 5 consecutive pages of a book: ${books.map((b, i) => `book ${i + 1} has pages 1-${b.pages.length}`).join(", ")}. Book 1 when omitted.`,
+  inputSchema: { page: external_exports.number().int().min(1).max(Math.max(...pages.map((p) => p.page))), count: external_exports.number().int().min(1).max(5).default(1), book: bookArg.default(1).describe("Which book, 1 or 2") }
+}, async ({ page, count, book }) => {
+  const rows = pages.filter((p) => p.book === book && p.page >= page && p.page < page + count);
   return rows.length ? text(rows.map((p) => `## \u0635 ${p.page}
 ${p.text}`).join("\n\n")) : text("\u0644\u0627 \u064A\u0648\u062C\u062F \u0646\u0635 \u0641\u064A \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629.");
 });
 server.registerTool("get_quiz", {
   title: "\u062A\u062F\u0631\u064A\u0628\u0627\u062A",
   annotations: ro,
-  description: "Get the book's multiple-choice exercises. Answers are derived from the book's text, since it has no answer key.",
-  inputSchema: { chapter: external_exports.string().optional(), count: external_exports.number().int().min(1).max(46).default(5), show_answers: external_exports.boolean().default(true) }
-}, async ({ chapter, count, show_answers }) => {
+  description: "Get the multiple-choice exercises of the books. Answers are derived from the text, since the books have no answer key.",
+  inputSchema: { chapter: external_exports.string().optional(), count: external_exports.number().int().min(1).max(50).default(5), show_answers: external_exports.boolean().default(true), book: bookArg }
+}, async ({ chapter, count, show_answers, book }) => {
   const k = chapter ? strip(chapter) : "";
-  const rows = quiz.filter((q) => !k || strip(q.chapter).includes(k)).sort(() => Math.random() - 0.5).slice(0, count);
-  if (!rows.length) return text(`\u0644\u0627 \u062A\u0648\u062C\u062F \u062A\u062F\u0631\u064A\u0628\u0627\u062A \u0644\u0641\u0635\u0644 \xAB${chapter}\xBB. \u0627\u0644\u0641\u0635\u0648\u0644: ${[...new Set(quiz.map((q) => q.chapter))].join("\u060C ")}`);
+  const rows = quiz.filter(inBook(book)).filter((q) => !k || strip(q.chapter).includes(k)).sort(() => Math.random() - 0.5).slice(0, count);
+  if (!rows.length) return text(`\u0644\u0627 \u062A\u0648\u062C\u062F \u062A\u062F\u0631\u064A\u0628\u0627\u062A \u0644\u0641\u0635\u0644 \xAB${chapter}\xBB. \u0627\u0644\u0641\u0635\u0648\u0644: ${[...new Set(quiz.filter(inBook(book)).map((q) => q.chapter))].join("\u060C ")}`);
   return text(rows.map((q) => `**${q.id}. ${q.question}**
 ${q.options.map((o, i) => `${"\u0623\u0628\u062C\u062F"[i]}) ${o}`).join("\n")}` + (show_answers ? `
-\u0627\u0644\u0625\u062C\u0627\u0628\u0629: ${q.answer} (\u0627\u0644\u0634\u0631\u062D \u0635 ${q.explanation_page})` : "")).join("\n\n"));
+\u0627\u0644\u0625\u062C\u0627\u0628\u0629: ${q.answer} (\u0627\u0644\u0634\u0631\u062D: ${titleOf(q.book)}\u060C \u0635 ${q.explanation_page})` : "")).join("\n\n"));
 });
 await server.connect(new StdioServerTransport());

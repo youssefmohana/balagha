@@ -1,8 +1,8 @@
 // Offline copy of the whole book. Network first, so readers get updates; the cache answers when offline.
-const CACHE = 'balagha-10';
+const CACHE = 'balagha-12';
 const FILES = [
-  './', 'styles.css', 'motion.css', 'manifest.webmanifest', 'data/book.json', 'fonts/fonts.css',
-  'js/theme.js', 'js/app.mjs', 'js/views.mjs', 'js/render.mjs', 'js/lib.mjs', 'js/store.mjs', 'js/turn.mjs', 'js/motion.mjs',
+  './', 'styles.css', 'motion.css', 'manifest.webmanifest', 'data/book.json', 'data/book2.json', 'fonts/fonts.css',
+  'js/theme.js', 'js/app.mjs', 'js/books.mjs', 'js/views.mjs', 'js/render.mjs', 'js/lib.mjs', 'js/store.mjs', 'js/turn.mjs', 'js/motion.mjs',
   'icons/app.svg', 'icons/logo.svg', 'icons/logo-light.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/amiri-quran-400-all.woff2', 'fonts/alexandria-400-arabic.woff2', 'fonts/alexandria-400-latin.woff2',
   'fonts/alexandria-600-arabic.woff2', 'fonts/alexandria-600-latin.woff2', 'fonts/alexandria-700-arabic.woff2', 'fonts/alexandria-700-latin.woff2',

@@ -3,9 +3,11 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 
 const load = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const { records, meta } = load(process.env.BALAGHA_DATA ?? './balagha-data.json');
+const books = (process.env.BALAGHA_DATA ? [process.env.BALAGHA_DATA] : ['./balagha-data.json', './balagha-data-2.json']).map(load);
+const records = books.flatMap((b) => b.records.filter((r) => r.surah).map((r) => ({ ...r, book: b.meta.title }))); // a hadith has no surah
 const pageStarts = load('./page-starts.json');
-const SOURCE = `${meta.title}، ${meta.author}، ${meta.affiliation}`;
+const { author, affiliation } = books[0].meta;
+const SOURCE = `${books.map((b) => b.meta.title).join('، ')}، ${author}، ${affiliation}`;
 const MAX_BODY = 64 * 1024;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
@@ -21,14 +23,14 @@ const atom = (r, surah, ayah) => ({
   // The book's own range: a record can span several ayahs, and its phrase may lie in a neighbouring one.
   passageRef: r.ayah_from === r.ayah_to ? `${r.surah}:${r.ayah_from}` : `${r.surah}:${r.ayah_from}-${r.ayah_to}`,
   originalArabic: r.highlighted.length ? r.highlighted.join('\n') : r.ayah_text, // one phrase per line, no added punctuation
-  kidFriendly: null, explanation: r.explanation, example: r.ayah_text, sourcePage: r.page,
+  kidFriendly: null, explanation: r.explanation, example: r.ayah_text, sourcePage: r.page, sourceBook: r.book,
 });
 const ok = (data) => ({ success: true, data, error: null, source: SOURCE });
 
 const integer = (minimum, maximum) => ({ type: 'integer', minimum, maximum });
 const TOOLS = {
   get_balagha_by_ayah: {
-    description: 'Balagha atoms recorded for one ayah. An empty list means the book records none.',
+    description: 'Balagha atoms recorded for one ayah in both books. An empty list means they record none.',
     properties: { surah: integer(1, 114), ayah: integer(1, 286) },
     run: ({ surah, ayah }) => ok((byAyah.get(order(surah, ayah)) ?? []).map((r) => atom(r, surah, ayah))),
   },

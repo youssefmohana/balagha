@@ -1,20 +1,21 @@
 // HTML builders. Every value from the book goes through esc().
-import { ar, esc, tokens } from './lib.mjs';
+import { BOOK } from './books.mjs';
+import { ar, esc, quote, tokens } from './lib.mjs';
 import { get } from './store.mjs';
 
 export const star = '<svg class="st" aria-hidden="true"><use href="#star"/></svg>';
 export const label = (v) => (v.dv === v.tp ? v.tp : `${v.tp}، ${v.dv}`);
 const words = (v, mark) => tokens(v.m).map((t) => (t.hit && mark ? `<mark>${esc(t.text)}</mark>` : esc(t.text))).join(' ');
-export const verse = (v, mark = true) => `﴿${words(v, mark)}﴾`;
+export const verse = (v, mark = true) => (v.s ? quote(v, words(v, mark)) : `<span class="had">${quote(v, words(v, mark))}</span>`);
 
 // The verse text itself is the link that opens it.
-const openable = (v) => `<a class="open" href="#v/${v.i}" title="افتح الآية">${verse(v)}</a>`;
+const openable = (v) => `<a class="open" href="#v/${v.i}" title="افتح ${v.s ? 'الآية' : 'النص'}">${verse(v)}</a>`;
 // Previous and next buttons: a chevron on a gold star.
 export const flip = (act, step, text) => `<button class="flip" data-act="${act}" data-d="${step}"><span class="orb"><svg aria-hidden="true"><use href="#star"/></svg><svg class="chev" aria-hidden="true"><use href="#chev"/></svg></span><span class="txt">${text}</span></button>`;
 
 export const verseTools = (v) => {
   const on = Boolean(get().saved[v.i]);
-  return `<button data-act="play" data-i="${v.i}" aria-label="استمع إلى ${esc(v.ref)}">استمع</button>
+  return `${v.s ? `<button data-act="play" data-i="${v.i}" aria-label="استمع إلى ${esc(v.ref)}">استمع</button>` : ''}
     <button data-act="save" data-i="${v.i}" aria-pressed="${on}">${on ? 'في دفتري' : 'احفظ'}</button>
     <button data-act="copy" data-i="${v.i}">انسخ</button>
     <button data-act="share" data-i="${v.i}">شارك</button>`;
@@ -24,12 +25,16 @@ export const card = (v, { inBook = true } = {}) => `<article class="card" id="v$
   <p class="q">${openable(v)}</p>
   <div><h3>${esc(label(v))}</h3><p class="src">${esc(v.ref)}، ص ${ar(v.pg)}</p>
   <p class="ex">${esc(v.ex)}</p>
-  <div class="row">${verseTools(v)}${inBook ? `<button data-act="inbook" data-i="${v.i}">موضعها في الكتاب</button>` : ''}</div></div></article>`;
+  <div class="row">${verseTools(v)}${inBook ? `<button data-act="inbook" data-i="${v.i}">${v.s ? 'موضعها' : 'موضعه'} في الكتاب</button>` : ''}</div></div></article>`;
 
-const run = (verses) => (r) => {
+const run = (verses, seen = new Set()) => (r) => {
   if (typeof r === 'string') return esc(r);
   if (Array.isArray(r)) return `<b>${esc(r[0])}</b>`;
   if (r.q) return `<span class="iq">﴿${esc(r.q)}﴾</span>`;
+  if (r.h != null) { // a hadith is printed inside the author's sentence, so its words stay in place and open it
+    const id = seen.has(r.h) ? '' : ` id="t${r.h}"`; seen.add(r.h);
+    return `<a class="open hadith"${id} href="#v/${r.h}" title="افتح النص">${r.b ? `<b>${esc(r.t)}</b>` : esc(r.t)}</a>`;
+  }
   const v = verses[r.v];
   return `<span class="vs" id="t${v.i}"><span class="q">${v.tp ? openable(v) : verse(v)}</span><span class="src">${esc(v.ref)}${v.tp ? `، ${esc(label(v))}` : ''}</span>${v.tp ? `<span class="row">${verseTools(v)}</span>` : ''}</span>`;
 };
@@ -50,11 +55,12 @@ const tiles = '<i class="tiles"></i>';
 const ARCH = 'M1 101V40C1 24 30 20 50 1C70 20 99 24 99 40V101Z';
 export const arch = `<div class="arch">${tiles}</div><svg class="rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${ARCH}"/></svg>`;
 
-const cover = () => `${tiles}${star8}<h1>فصول<br>في البلاغة القرآنية</h1><p>تأليف<br><b>د. حسام محمد أيوب</b></p><p>جامعة الشرقية، سلطنة عمان</p>`;
-const contents = ({ plates, sections }) => {
+const cover = () => `${tiles}${star8}<h1>${BOOK.cover.join('<br>')}</h1><p>تأليف<br><b>د. حسام محمد أيوب</b></p><p>جامعة الشرقية، سلطنة عمان</p>`;
+const contents = ({ plates, sections, contents: printed }) => {
   const row = (title, page) => `<li><a href="#page/${page}"><span>${esc(title)}</span><b>${ar(page)}</b></a></li>`;
-  const end = sections.at(-1);
-  return `<header class="unwan">${tiles}<h1>المحتويات</h1></header><ol class="contents">${row(sections[0].h, sections[0].pg)}${Object.entries(plates).map(([p, lines]) => row(lines.map((l) => l.replace(/:$/, '')).join(': '), p)).join('')}${row(end.h, end.pg)}</ol>`;
+  const end = sections.at(-1), list = (rows) => `<header class="unwan">${tiles}<h1>المحتويات</h1></header><ol class="contents">${rows}</ol>`;
+  if (printed) return list(printed.map(([title, page]) => row(title, page)).join(''));
+  return list(`${row(sections[0].h, sections[0].pg)}${Object.entries(plates).map(([p, lines]) => row(lines.map((l) => l.replace(/:$/, '')).join(': '), p)).join('')}${row(end.h, end.pg)}`);
 };
 const plate = ([top, ...rest]) => `<div class="niche">${arch}<div class="plate"><p>${esc(top)}</p><h1>${esc(rest.join(' '))}</h1></div></div>`;
 
@@ -75,7 +81,7 @@ const pageBlocks = (items, book) => {
     if (type === 'h') html += `<h3 ${id}>${body}</h3>`;
     else if (type === 'li') {
       if (!listOpen) { html += '<ul>'; listOpen = true; }
-      html += `<li ${id}${typeof runs[0] === 'string' && /^[٠-٩]/.test(runs[0]) ? ' class="nb"' : ''}>${body}</li>`;
+      html += `<li ${id}${typeof runs[0] === 'string' && /^([٠-٩]|[أ-ي]-)/.test(runs[0]) ? ' class="nb"' : ''}>${body}</li>`;
     } else if (hasVerse(block)) html += `<div ${id}>${body}</div>`;
     else html += `<p ${id}${hasVerse(s.p[k - 1]) ? ' class="exp"' : ''}>${body}</p>`;
   });

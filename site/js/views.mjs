@@ -1,5 +1,6 @@
 // One function per screen: takes the book and the reader's state, returns HTML.
-import { ar, cardDeck, cardOptions, esc, findVerses, groupBy, nextCard, tokens } from './lib.mjs';
+import { BOOK, BOOKS } from './books.mjs';
+import { ar, cardDeck, cardOptions, esc, findVerses, groupBy, nextCard, quote, tokens } from './lib.mjs';
 import { get } from './store.mjs';
 import { arch, card, flip, label, question, star, verse, verseTools } from './render.mjs';
 
@@ -11,7 +12,7 @@ const count = (n, [one, two, few, many]) => (n === 1 ? one : n === 2 ? two : `${
 const VERSES = ['شاهد واحد', 'شاهدان', 'شواهد', 'شاهدا'];
 const QUESTIONS = ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالا'];
 
-export const stageDeck = (book) => book.verses.filter((v) => v.tp && v.m.includes('⟨') && v.m.length < MAX_STAGE_LENGTH && v.ex);
+export const stageDeck = (book) => book.verses.filter((v) => v.s && v.tp && v.m.includes('⟨') && v.m.length < MAX_STAGE_LENGTH && v.ex);
 export const stage = (v) => `<p class="ask" id="ask">أي كلمة هي موضع الشاهد؟ اضغط عليها.</p>
   <p class="q big">﴿${tokens(v.m).map((t) => `<button class="w" data-act="guess" data-hit="${t.hit ? 1 : ''}">${esc(t.text)}</button>`).join(' ')}﴾</p>
   <p class="src">${esc(v.ref)}</p>
@@ -23,12 +24,13 @@ export const home = (book, staged) => {
   const { done, page, at } = get(), units = book.sections.filter(isUnit);
   const finished = units.filter((s) => done[s.i]).length;
   const detail = (s) => {
-    const verses = s.p.reduce((n, b) => n + (b[0] === 'quiz' ? 0 : b[2].filter((r) => r.v != null).length), 0);
-    const questions = s.p.filter((b) => b[0] === 'quiz').length;
+    const verses = new Set(s.p.flatMap((b) => (b[0] === 'quiz' ? [] : b[2].map((r) => r.v ?? r.h).filter((i) => i != null)))).size;
+    const questions = s.p.reduce((n, b) => n + (b[0] === 'quiz' ? b[2].length : 0), 0);
     return verses ? count(verses, VERSES) : questions ? count(questions, QUESTIONS) : `ص ${ar(s.pg)}`;
   };
-  return `<section class="hero"><i class="tiles"></i>
-    <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">فصول في البلاغة القرآنية</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
+  return `<nav class="shelf" aria-label="كتب الموقع">${BOOKS.map((b) => `<a href="./${b.query}"${b === BOOK ? ' aria-current="page"' : ''}><b>${b.title}</b><small>${b.about}</small></a>`).join('')}</nav>
+  <section class="hero"><i class="tiles"></i>
+    <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">${BOOK.title}</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
     <a class="go" href="#page/${page ?? 1}${at ? `/${at}` : ''}">${page == null ? 'افتح الكتاب' : `تابع من صفحة ${ar(page)}`}</a></div>
     <div class="niche">${arch}<div class="stage" id="stage">${stage(staged)}</div></div></section>
   <div class="band"><i class="tiles"></i></div>
@@ -45,7 +47,7 @@ export const read = (book) => `<div class="reader"><aside id="side"><details id=
   <nav class="turn turnbar" aria-label="تقليب الصفحات">${flip('turn', -1, '<i>الصفحة </i>السابقة')}<span id="count" role="status"></span>${flip('turn', 1, '<i>الصفحة </i>التالية')}<div id="along"><i></i></div></nav></article></div>`;
 
 export const surahs = (book) => {
-  const by = groupBy(book.verses.filter((v) => v.tp), (v) => v.s);
+  const by = groupBy(book.verses.filter((v) => v.tp && v.s), (v) => v.s);
   const level = (n) => (n >= 9 ? 4 : n >= 5 ? 3 : n >= 2 ? 2 : n ? 1 : 0);
   return `<section class="wrap"><h1 tabindex="-1">السور في الكتاب</h1><p class="lead">استشهد المؤلف بآيات من ${ar(Object.keys(by).length)} سورة. كلما زادت الشواهد اشتد اللون.</p>
   <div class="atlas">${book.surahs.map((name, i) => {
@@ -60,7 +62,7 @@ export const surah = (book, number) => {
 
 export const verses = (book) => {
   const topics = Object.entries(groupBy(book.verses.filter((v) => v.tp), (v) => v.tp));
-  return `<section class="wrap"><h1 tabindex="-1">الشواهد</h1><div class="bar"><input id="vq" type="search" placeholder="كلمة من الآية أو الشرح" aria-label="ابحث في الشواهد"><select id="vt" aria-label="الباب البلاغي"><option value="">كل الأبواب</option>${topics.map(([t, rows]) => `<option value="${esc(t)}">${esc(t)} (${ar(rows.length)})</option>`).join('')}</select></div><div id="list"></div></section>`;
+  return `<section class="wrap"><h1 tabindex="-1">الشواهد</h1><div class="bar"><input id="vq" type="search" placeholder="كلمة من الشاهد أو الشرح" aria-label="ابحث في الشواهد"><select id="vt" aria-label="الباب البلاغي"><option value="">كل الأبواب</option>${topics.map(([t, rows]) => `<option value="${esc(t)}">${esc(t)} (${ar(rows.length)})</option>`).join('')}</select></div><div id="list"></div></section>`;
 };
 export const verseList = (index, query, topic, shown) => {
   const rows = findVerses(index, query).filter((v) => !topic || v.tp === topic);
@@ -79,12 +81,12 @@ export const ayah = (book, v) => {
   const asked = book.quiz.filter((x) => x.src === v.i || x.v.some((i) => here(book.verses[i])));
   const words = tokens(v.m).map((t, n) => `<span class="wd" style="--n:${Math.min(n, 40)}">${t.hit ? `<mark>${esc(t.text)}</mark>` : esc(t.text)}</span>`).join(' ');
   return `<div class="ayah-top"><button data-act="close">إغلاق</button><span>${ar(book.cited.indexOf(v) + 1)} من ${ar(book.cited.length)}</span></div>
-  <div class="ayah-body"><header class="ayah-head"><i class="tiles"></i><h2 id="ayaht" tabindex="-1">سورة ${esc(v.ref)}</h2><p class="q${v.m.length > 260 ? ' long' : ''}">﴿${words}﴾</p></header>
-  <div class="row tools2">${verseTools(v)}<button data-act="inbook" data-i="${v.i}">موضعها في الكتاب، ص ${ar(v.pg)}</button></div>
+  <div class="ayah-body"><header class="ayah-head"><i class="tiles"></i><h2 id="ayaht" tabindex="-1">${v.s ? 'سورة ' : ''}${esc(v.ref)}</h2><p class="q${v.m.length > 260 ? ' long' : ''}${v.s ? '' : ' had'}">${quote(v, words)}</p></header>
+  <div class="row tools2">${verseTools(v)}<button data-act="inbook" data-i="${v.i}">${v.s ? 'موضعها' : 'موضعه'} في الكتاب، ص ${ar(v.pg)}</button></div>
   <section><p class="kick">${esc(v.ch)}${v.ch === v.tp ? '' : `، ${esc(v.tp)}`}</p><h3 class="dev">${esc(v.dv)}</h3><h4>شرح المؤلف</h4><p class="ex">${esc(v.ex)}</p></section>
-  <section><label class="note">ملاحظتك على الآية<textarea data-note="${v.i}" rows="3" placeholder="اكتب ما فهمته، ويُحفظ في دفترك">${esc(get().saved[v.i]?.note ?? '')}</textarea></label></section>
-  ${block('ظواهر أخرى في الآية نفسها', also.map(verseLink).join(''))}${block('اختبر نفسك', asked.map((x) => question(x, book)).join(''))}${block('شواهد مشابهة', similar.map(verseLink).join(''))}<p class="flipnote"><span class="touch">اسحب يمينا للآية التالية، ويسارا للسابقة</span><span class="keys"><kbd>←</kbd> الآية التالية، <kbd>→</kbd> السابقة</span></p></div>
-  <nav class="turnbar" aria-label="بين الآيات">${flip('ayahstep', -1, 'الآية السابقة')}${flip('ayahstep', 1, 'الآية التالية')}</nav>`;
+  <section><label class="note">ملاحظتك على ${v.s ? 'الآية' : 'النص'}<textarea data-note="${v.i}" rows="3" placeholder="اكتب ما فهمته، ويُحفظ في دفترك">${esc(get().saved[v.i]?.note ?? '')}</textarea></label></section>
+  ${block('ظواهر أخرى في الآية نفسها', also.map(verseLink).join(''))}${block('اختبر نفسك', asked.map((x) => question(x, book)).join(''))}${block('شواهد مشابهة', similar.map(verseLink).join(''))}<p class="flipnote"><span class="touch">اسحب يمينا ${v.s ? 'للآية التالية' : 'للنص التالي'}، ويسارا ${v.s ? 'للسابقة' : 'للسابق'}</span><span class="keys"><kbd>←</kbd> ${v.s ? 'الآية التالية' : 'النص التالي'}، <kbd>→</kbd> ${v.s ? 'السابقة' : 'السابق'}</span></p></div>
+  <nav class="turnbar" aria-label="بين الشواهد">${flip('ayahstep', -1, v.s ? 'الآية السابقة' : 'النص السابق')}${flip('ayahstep', 1, v.s ? 'الآية التالية' : 'النص التالي')}</nav>`;
 };
 
 const tabs = (on) => `<div class="tabs"><a href="#cards"${on === 'cards' ? ' aria-current="page"' : ''}>بطاقات الظواهر</a><a href="#quiz"${on === 'quiz' ? ' aria-current="page"' : ''}>أسئلة الكتاب</a></div>`;

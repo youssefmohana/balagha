@@ -1,5 +1,6 @@
 // Routing, events, audio. Screens live in views.mjs, pure logic in lib.mjs.
-import { ar, audioUrls, buildIndex, layout, plain, review, search } from './lib.mjs';
+import { BOOK } from './books.mjs';
+import { ar, audioUrls, buildIndex, layout, plain, quote, review, search } from './lib.mjs';
 import { FONT, get, onSaveError, set, without } from './store.mjs';
 import { label, pageSheet, question } from './render.mjs';
 import { burst, burstAt, reveal } from './motion.mjs';
@@ -8,7 +9,7 @@ import * as views from './views.mjs';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main'), root = document.documentElement;
-const TITLE = document.title, TOAST_MS = 2600, TYPING_MS = 150, SWIPE = 60, PAUSE = 350;
+const TITLE = BOOK.title, TOAST_MS = 2600, TYPING_MS = 150, SWIPE = 60, PAUSE = 350;
 let under = null, underTitle = ''; // address of the screen on which a verse is open
 let book, index, staged, current, chapter = '', shown = views.pageSize, study = false;
 
@@ -95,7 +96,7 @@ const flash = (id) => {
 const drawList = () => { stop(); $('list').innerHTML = views.verseList(index, $('vq').value, $('vt').value, shown); };
 
 const routes = {
-  home: () => { staged ??= book.verses[216]; main.innerHTML = views.home(book, staged); },
+  home: () => { staged ??= book.verses[BOOK.demo]; main.innerHTML = views.home(book, staged); },
   read: (i, k) => {
     const s = book.sections[i], { page, at } = get();
     if (!s) return openPage(page ?? 1, i == null && at && `b${at}`);
@@ -104,7 +105,7 @@ const routes = {
   },
   page: (p, at) => openPage(Number(p), at && `b${at}`),
   at: (i) => {
-    const n = Number(i), p = book.pages.findIndex((items) => items.some(({ block }) => block[0] !== 'quiz' && block[2].some((r) => r.v === n)));
+    const n = Number(i), p = book.pages.findIndex((items) => items.some(({ block }) => block[0] !== 'quiz' && block[2].some((r) => r.v === n || r.h === n)));
     return openPage(p, `t${n}`);
   },
   surahs: () => { main.innerHTML = views.surahs(book); return 'السور'; },
@@ -134,7 +135,7 @@ const closeVerse = () => {
 const go = (fresh = true) => {
   const v = verseAt(location.hash), wasOpen = $('ayah').open;
   if (v && under !== null) { $('search').close(); showVerse(v); return; }
-  if (v) { under = `#surah/${v.s}`; history.replaceState({ direct: true }, '', location.hash); } // a shared link: its surah goes underneath
+  if (v) { under = v.s ? `#surah/${v.s}` : '#verses'; history.replaceState({ direct: true }, '', location.hash); } // a shared link: its surah, or the list, goes underneath
   $('ayah').close();
   const [name, ...args] = (v ? under : location.hash).slice(1).split('/');
   const route = Object.hasOwn(routes, name) ? name : 'home';
@@ -164,7 +165,7 @@ const download = (name, text) => {
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-const cite = (v) => `﴿${plain(v.m)}﴾ [${v.ref}]\n${label(v)}\n${v.ex}\n(د. حسام محمد أيوب، ${TITLE}، ص ${ar(v.pg)})`;
+const cite = (v) => `${quote(v, plain(v.m))} [${v.ref}]\n${label(v)}\n${v.ex}\n(د. حسام محمد أيوب، ${TITLE}، ص ${ar(v.pg)})`;
 
 // The same verse can be on the screen below and open above it.
 const markSaved = (i) => document.querySelectorAll(`[data-act=save][data-i="${i}"]`).forEach((b) => {
@@ -173,17 +174,17 @@ const markSaved = (i) => document.querySelectorAll(`[data-act=save][data-i="${i}
 
 const actions = {
   play: (b) => play(b, book.verses[b.dataset.i]),
-  copy: (b) => navigator.clipboard.writeText(cite(book.verses[b.dataset.i])).then(() => toast('نُسخت الآية مع الشرح والمصدر'), () => toast('تعذر النسخ من هذا المتصفح')),
+  copy: (b) => navigator.clipboard.writeText(cite(book.verses[b.dataset.i])).then(() => toast(`${book.verses[b.dataset.i].s ? 'نُسخت الآية' : 'نُسخ النص'} مع الشرح والمصدر`), () => toast('تعذر النسخ من هذا المتصفح')),
   share: async (b) => {
-    const url = `${location.origin}${location.pathname}#v/${b.dataset.i}`, { ref } = book.verses[b.dataset.i];
+    const url = `${location.origin}${location.pathname}${BOOK.query}#v/${b.dataset.i}`, { ref } = book.verses[b.dataset.i];
     try {
       if (navigator.share) await navigator.share({ title: `${ref} | ${TITLE}`, url });
-      else { await navigator.clipboard.writeText(url); toast('نُسخ رابط الآية'); }
+      else { await navigator.clipboard.writeText(url); toast('نُسخ الرابط'); }
     } catch (error) { if (error.name !== 'AbortError') toast('تعذرت المشاركة من هذا المتصفح'); }
   },
   save: (b) => {
     const { saved } = get(), { i } = b.dataset, had = Boolean(saved[i]);
-    if (had && saved[i].note && !confirm('ستُحذف ملاحظتك على هذه الآية أيضا. هل تزيلها من دفترك؟')) return;
+    if (had && saved[i].note && !confirm('ستُحذف ملاحظتك على هذا الشاهد أيضا. هل تزيلها من دفترك؟')) return;
     set({ saved: had ? without(saved, i) : { ...saved, [i]: { note: '' } } });
     if (location.hash.startsWith('#saved')) { refresh(); return; }
     markSaved(i);
@@ -224,7 +225,7 @@ const actions = {
     current = { ...current, chosen }; refresh(); main.querySelector('[data-act=nextcard]').focus({ preventScroll: true });
   },
   nextcard: () => { current = views.pickCard(book); go(); },
-  export: () => download('daftar-balagha.txt', Object.entries(get().saved).filter(([i]) => book.verses[i]?.tp)
+  export: () => download(`daftar-${BOOK.key}.txt`, Object.entries(get().saved).filter(([i]) => book.verses[i]?.tp)
     .map(([i, x]) => cite(book.verses[i]) + (x?.note ? `\nملاحظتي: ${x.note}` : '')).join('\n\n---\n\n')),
 };
 
@@ -322,9 +323,10 @@ const listen = () => {
 };
 
 const start = async () => {
+  document.title = TITLE; document.querySelector('.brand span').textContent = TITLE;
   root.style.setProperty('--fs', `${get().fs}px`); themeLabel();
-  const response = await fetch('data/book.json');
-  if (!response.ok) throw new Error(`book.json: ${response.status}`);
+  const response = await fetch(BOOK.file);
+  if (!response.ok) throw new Error(`${BOOK.file}: ${response.status}`);
   book = await response.json(); book.pages = layout(book); book.cited = book.verses.filter((v) => v.tp).sort((x, y) => x.pg - y.pg || x.i - y.i); index = buildIndex(book);
   const old = get(); if (old.page == null && book.sections[old.sec]) set({ page: book.sections[old.sec].pg });
   listen(); go();

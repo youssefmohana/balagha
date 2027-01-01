@@ -29,6 +29,10 @@ test('every atom states the range its phrase really comes from', async () => {
     assert.ok(atoms.some((a) => a.passageRef === `${r.surah}:${r.ayah_from}-${r.ayah_to}` && a.explanation === r.explanation));
   }
 });
+test('ayah records come from both books, each with its own title', async () => {
+  const titles = new Set(data(await call('get_balagha_by_ayah', { surah: 55, ayah: 26 })).data.map((a) => a.sourceBook));
+  assert.deepEqual([...titles], ['فصول في البلاغة القرآنية', 'بلاغة القرآن والحديث']);
+});
 test('survives malformed requests that used to stop it', async () => {
   const { port } = new URL(url);
   const raw = (path, headers) => new Promise((ok, no) => request({ port, path, headers }, (r) => { r.resume(); ok(r.statusCode); }).on('error', no).end());

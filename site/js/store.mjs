@@ -1,5 +1,7 @@
 // The reader's own data. It stays in this browser; nothing is sent anywhere.
-const KEY = 'balagha-site';
+import { BOOK, BOOKS } from './books.mjs';
+
+const KEY = BOOK.key, MAIN = BOOKS[0].key; // the theme and font size of every book are kept with the first one
 export const FONT = { min: 16, max: 30, initial: 19 };
 
 const map = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -15,18 +17,22 @@ export const clean = (raw) => {
   };
 };
 
-const load = () => {
-  try { return clean(JSON.parse(globalThis.localStorage?.getItem(KEY) ?? 'null')); } catch { return clean(null); }
+const read = (key) => {
+  try { return clean(JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null')); } catch { return clean(null); }
 };
+const load = () => { const { fs, theme } = read(MAIN); return { ...read(KEY), fs, theme }; };
 let state = load();
 // Another open tab saved: take its version, or this tab's next save would erase it.
-globalThis.addEventListener?.('storage', (e) => { if (e.key === KEY || e.key === null) state = load(); });
+globalThis.addEventListener?.('storage', (e) => { if ([KEY, MAIN, null].includes(e.key)) state = load(); });
 let onFail = () => {};
 export const get = () => state;
 export const onSaveError = (fn) => { onFail = fn; };
 export const set = (patch) => {
   state = { ...state, ...patch };
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) { onFail(error); }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    if (KEY !== MAIN && ('fs' in patch || 'theme' in patch)) localStorage.setItem(MAIN, JSON.stringify({ ...read(MAIN), ...patch }));
+  } catch (error) { onFail(error); }
   return state;
 };
 export const without = (object, key) => Object.fromEntries(Object.entries(object).filter(([k]) => k !== String(key)));

@@ -16,7 +16,7 @@ export const norm = (s) => s.split(/\s+/).map(word).filter(Boolean).join(' ');
 // Uthmani spelling is indexed twice (dagger alef dropped, then written) so modern spelling matches.
 const verseKey = (s) => `${norm(s)} | ${norm(s.replace(/[وى]\u0670/g, 'ا').replace(/\u0670/g, 'ا'))}`;
 
-const runText = (r) => (typeof r === 'string' ? r : Array.isArray(r) ? r.join('') : r.q ?? '');
+const runText = (r) => (typeof r === 'string' ? r : Array.isArray(r) ? r.join('') : r.q ?? r.t ?? '');
 export const blockText = ([type, , runs]) => (type === 'quiz' ? '' : runs.map(runText).join(''));
 
 export const buildIndex = ({ sections, verses, surahs }) => ({
@@ -55,6 +55,8 @@ export const tokens = (marked) => {
   });
 };
 export const plain = (marked) => marked.replace(/[⟨⟩]/g, '');
+// A passage without a surah is a hadith, a letter or a sermon: no ayah brackets and no recitation.
+export const quote = (v, text) => (v.s ? `﴿${text}﴾` : `«${text}»`);
 
 const pad = (n) => String(n).padStart(3, '0');
 export const audioUrls = ({ s, a, b }) => Array.from({ length: b - a + 1 }, (_, i) => `${RECITER}${pad(s)}${pad(a + i)}.mp3`);
@@ -72,7 +74,7 @@ export const layout = ({ sections, last }) => {
   for (const s of sections) s.p.forEach((block, k) => pages[block[1]].push({ s, k, block }));
   return pages;
 };
-export const cardDeck = (verses) => verses.filter((v) => !v.tp.endsWith('القرآنية') || v.tp === 'الفاصلة القرآنية');
+export const cardDeck = (verses) => verses.filter((v) => !/(القرآنية|النبوية)$/.test(v.tp) || v.tp === 'الفاصلة القرآنية');
 export const cardOptions = (verse, verses, random) => {
   const sameVerse = new Set(verses.filter((v) => v.ref === verse.ref).map((v) => v.tp));
   const topics = (rows) => [...new Set(rows.map((v) => v.tp))].filter((t) => !sameVerse.has(t));

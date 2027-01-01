@@ -106,3 +106,35 @@ test('pages that begin inside a paragraph begin with the words printed there', (
 test('each exercise is on the printed page where it starts', () => {
   for (const q of quiz) assert.ok(laid.pages[q.page].some(({ block }) => block[0] === 'quiz' && block[2].includes(q.id)), `question ${q.id}`);
 });
+
+// ---- The second book
+const second = json('./site/data/book2.json'), data2 = json('./balagha-data-2.json');
+const laid2 = { ...second, pages: lib.layout(second) }, cited2 = second.verses.filter((v) => v.tp);
+test('book 2: the dataset carries the records, answers and pages of the site', () => {
+  assert.equal(cited2.length, 334); assert.equal(data2.records.length, 334); assert.equal(data2.quiz.length, 140); assert.equal(data2.pages.length, 112);
+  for (const r of data2.records) assert.ok(cited2.some((v) => v.ref === r.ref && v.pg === r.page && v.ex === r.explanation && v.dv === r.device), r.ref);
+  data2.quiz.forEach((q, i) => { assert.equal(second.quiz[i].a, q.answer_index); assert.equal(q.options.length, 4); assert.ok(q.explanation_page >= 1 && q.explanation_page <= 112); });
+  for (const r of data2.records) assert.ok(r.device && r.explanation && r.page && r.ayah_text && (r.surah === null) === (r.ayah_from === null), r.ref);
+});
+test('book 2: 112 well-formed pages, each with the words of the dataset', () => {
+  assert.equal(second.last, 112);
+  for (let p = 1; p <= 112; p++) {
+    const html = pageSheet(laid2, p), count = (re) => (html.match(re) ?? []).length, text = data2.pages[p - 1].text;
+    for (const tag of ['section', 'ul', 'div', 'header', 'a', 'span']) assert.equal(count(new RegExp(`<${tag}[ >]`, 'g')), count(new RegExp(`</${tag}>`, 'g')), `page ${p}: ${tag}`);
+    assert.equal(new Set(html.match(/ id="[^"]+"/g)).size, count(/ id="/g), `page ${p}: repeated id`);
+    assert.ok(text, `page ${p}`); assert.doesNotMatch(html + text, /undefined|null|NaN|class="blank"/, `page ${p}`);
+  }
+  const opening = { 9: 'مضى يفسر القرآن', 37: 'النوع الثامن', 85: 'الرسائل المختارة', 107: 'وصالح وشعيب' };
+  for (const [p, words] of Object.entries(opening)) assert.ok(data2.pages[p - 1].text.startsWith(words), `page ${p}`);
+});
+test('book 2: a hadith opens from its words, and has no surah, recitation or ayah brackets', () => {
+  for (const v of cited2.filter((x) => !x.s)) {
+    const html = pageSheet(laid2, v.pg);
+    assert.ok(html.includes(`id="t${v.i}"`), v.ref); assert.ok(!html.includes(`data-act="play" data-i="${v.i}"`)); assert.equal(lib.quote(v, 'x'), '«x»');
+  }
+  assert.ok(lib.search(lib.buildIndex(second), 'كمثل الحمار').verses.length);
+  assert.equal(lib.search(lib.buildIndex(second), 'من اغتسل يوم الجمعة').verses[0].ref, 'صحيح البخاري: ٨٨١');
+});
+test('book 2: every card offers four topics with one right', () => {
+  for (const v of lib.cardDeck(cited2)) { const o = lib.cardOptions(v, cited2, Math.random); assert.equal(new Set(o).size, 4); assert.ok(o.includes(v.tp)); }
+});

@@ -1,5 +1,5 @@
 // Offline copy of the whole book. Network first, so readers get updates; the cache answers when offline.
-const CACHE = 'balagha-3';
+const CACHE = 'balagha-4';
 const FILES = [
   './', 'styles.css', 'manifest.webmanifest', 'data/book.json', 'fonts/fonts.css',
   'js/theme.js', 'js/app.mjs', 'js/views.mjs', 'js/render.mjs', 'js/lib.mjs', 'js/store.mjs',

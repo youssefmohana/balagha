@@ -44,7 +44,7 @@ const unmask = (e) => { e.classList.remove('hid'); for (const a of ['tabindex', 
 const sectionOf = (i) => book.sections.find((s) => s.p.some((b) => b[0] !== 'quiz' && b[2].some((r) => r.v === i)));
 const flash = (id) => {
   const e = $(id); if (!e) return;
-  e.scrollIntoView({ block: 'center' }); e.classList.add('flash-on'); setTimeout(() => e.classList.remove('flash-on'), 2200);
+  e.scrollIntoView({ block: e.matches('.page') ? 'start' : 'center' }); e.classList.add('flash-on'); setTimeout(() => e.classList.remove('flash-on'), 2200);
 };
 const showSection = (i, target) => {
   const section = book.sections[i] ?? book.sections[0];

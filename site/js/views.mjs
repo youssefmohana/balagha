@@ -41,7 +41,7 @@ export const read = (book, section) => {
   <article id="txt"><div class="bar"><button data-act="font" data-d="-1" aria-label="تصغير الخط">أ−</button><button data-act="font" data-d="1" aria-label="تكبير الخط">أ+</button>
     <label><input type="checkbox" id="study"> إخفاء الشرح للمذاكرة</label>
     <form id="jump"><label for="pgno">صفحة</label><input id="pgno" inputmode="numeric" maxlength="3" autocomplete="off"><button>انتقل</button></form></div>
-  <p class="kick">${esc(section.ch)}</p><h1 tabindex="-1">${esc(section.t)}</h1>${sectionBody(section, book)}
+  ${sectionBody(section, book, `<p class="kick">${esc(section.ch)}</p><h1 tabindex="-1">${esc(section.t)}</h1>`)}
   <div class="pager">${section.i ? `<a href="#read/${section.i - 1}">السابق: ${esc(book.sections[section.i - 1].t)}</a>` : '<span></span>'}
   <button class="go" data-act="done" data-i="${section.i}">${last ? 'أتممت الكتاب' : `أتممت القسم، التالي: ${esc(book.sections[section.i + 1].t)}`}</button></div></article></div>`;
 };

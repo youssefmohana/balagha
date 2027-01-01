@@ -11,7 +11,7 @@ The interactive edition of *Durus fi al-Balagha al-Quraniyya* (Lessons in Qurani
 
 | Feature | What it does |
 |---|---|
-| القراءة | The full text in 47 sections, with the printed page numbers, jump to page, font size, and a study mode that hides the explanations |
+| القراءة | The full text in 47 sections, laid out as the printed pages with their numbers, jump to page, font size, and a study mode that hides the explanations |
 | موضع الشاهد | Find the word that carries the rhetorical device in a verse |
 | السور | All 114 surahs, shaded by how often the author cites them |
 | الشواهد | 219 passages, searchable and filterable by topic. Modern spelling without diacritics finds Uthmani text |

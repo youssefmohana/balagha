@@ -40,14 +40,15 @@ export const question = (x, { verses }) => {
   return `<section class="qz" id="q${x.n}" tabindex="-1"><h3>${ar(x.n)}. ${esc(x.q.replace(/﴿\d+﴾/g, '').replace(/\s+/g, ' '))}</h3>${x.v.map((i) => `<p class="q">${verse(verses[i])}</p>`).join('')}<div class="op">${options}</div>${verdict}</section>`;
 };
 
-// One section of the book, with the printed page numbers kept as dividers.
-export const sectionBody = (section, book) => {
+// One section of the book as sheets, one per printed page. `head` goes on the first sheet.
+const endSheet = (page) => `<p class="folio" aria-hidden="true">${ar(page)}</p></section>`;
+export const sectionBody = (section, book, head = '') => {
   const draw = run(book.verses);
   let page = 0, listOpen = false, html = '';
   section.p.forEach((block, k) => {
     const [type, pg, runs] = block;
     if (listOpen && (type !== 'li' || pg !== page)) { html += '</ul>'; listOpen = false; }
-    if (pg !== page) { html += `<div class="pn" id="pg${pg}">ص ${ar(pg)}</div>`; page = pg; }
+    if (pg !== page) { html += `${page ? endSheet(page) : ''}<section class="page" id="pg${pg}" aria-label="صفحة ${ar(pg)}">${page ? '' : head}`; page = pg; }
     if (type === 'quiz') { html += runs.map((n) => question(book.quiz[n - 1], book)).join(''); return; }
     const body = runs.map(draw).join('');
     if (type === 'h') {
@@ -60,5 +61,5 @@ export const sectionBody = (section, book) => {
     } else if (hasVerse(block)) html += `<div id="b${k}">${body}</div>`;
     else html += `<p id="b${k}"${hasVerse(section.p[k - 1]) ? ' class="exp"' : ''}>${body}</p>`;
   });
-  return html + (listOpen ? '</ul>' : '');
+  return html + (listOpen ? '</ul>' : '') + endSheet(page);
 };

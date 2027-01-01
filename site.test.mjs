@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as lib from './site/js/lib.mjs';
+import { sectionBody } from './site/js/render.mjs';
 import { clean } from './site/js/store.mjs';
 
 const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -81,5 +82,13 @@ test('every printed page number leads to a page that exists', () => {
     const { i, page } = lib.pageTarget(book.sections, p);
     assert.ok(page >= p && page <= p + 2, `page ${p} -> ${page}`);
     assert.ok(book.sections[i].p.some((b) => b[1] === page));
+  }
+});
+test('each section is drawn as whole sheets, one per printed page', () => {
+  for (const s of book.sections) {
+    const html = sectionBody(s, book, '<h1></h1>'), count = (re) => (html.match(re) ?? []).length;
+    const pages = new Set(s.p.map((b) => b[1])).size;
+    assert.equal(count(/class="page"/g), pages); assert.equal(count(/class="folio"/g), pages); assert.equal(count(/<h1>/g), 1);
+    for (const tag of ['section', 'ul', 'div']) assert.equal(count(new RegExp(`<${tag}[ >]`, 'g')), count(new RegExp(`</${tag}>`, 'g')), `${s.t}: ${tag}`);
   }
 });

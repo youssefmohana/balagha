@@ -92,13 +92,12 @@ test('the book is pages 1 to 170, each with its own number and well-formed', () 
 });
 const blockWords = ({ s, k, block }) => (k === 0 ? `${s.h} ` : '') + (k === s.hk ? '' : block[2].map((r) => (r.v == null ? (typeof r === 'string' ? r : Array.isArray(r) ? r.join('') : r.q) : `${lib.plain(book.verses[r.v].m)} ${book.verses[r.v].ref}`)).join(''));
 const sitePage = (p) => letters(laid.pages[p].filter((x) => x.block[0] !== 'quiz').map(blockWords).join(' '));
-test('no word of the book is lost, added or out of order', () => {
-  const plain = (p) => p > 2 && laid.pages[p].every((x) => x.block[0] !== 'quiz');
-  const all = Array.from({ length: book.last }, (_, i) => i + 1).filter(plain);
-  const site = all.map((p) => (laid.pages[p].length ? sitePage(p) : letters((book.plates[p] ?? []).join(' ')))).join('');
-  // the extraction glued the heading of page 141 to the end of page 140
-  const source = all.filter((p) => printed.has(p)).map((p) => letters(printed.get(p).replace(p === 140 ? /\s*تدريبات\s*$/ : /$^/, ''))).join('');
-  assert.equal(site, source);
+test('every page has exactly the words of the same page in the dataset and MCP server', () => {
+  for (let p = 3; p <= book.last; p++) {
+    if (laid.pages[p].some((x) => x.block[0] === 'quiz')) continue; // an exercise stays whole on the page where it starts
+    const site = laid.pages[p].length ? sitePage(p) : letters((book.plates[p] ?? []).join(' '));
+    assert.equal(site, letters(printed.get(p) ?? ''), `page ${p}`);
+  }
 });
 test('pages that begin inside a paragraph begin with the words printed there', () => {
   const opening = { 5: 'من كتب البلاغة التعليمية', 20: 'عظيم', 26: 'أنفسهم من موالاتهم', 50: 'التواب لعباده', 52: 'من القرآن', 55: 'لو يطيعكم', 58: 'دينكم', 62: 'في البشر', 64: 'عطف بيان', 71: 'الملائكة', 78: 'صاغرين', 100: 'وكقوله', 116: 'فترة من الزمن', 135: 'سماع تدبر', 139: 'النوع الثالث', 140: 'صح استعمالها', 146: 'للبطل الجوال', 150: 'يفتنوهم', 152: 'قال تعالى ولقد جاءكم موسى', 160: 'الذين ضلوا', 166: 'المصادر والمراجع' };

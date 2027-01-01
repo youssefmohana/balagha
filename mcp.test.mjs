@@ -43,6 +43,11 @@ for (const [name, args, expected] of CASES) test(`${name} answers from the book`
   const r = await call(name, args);
   assert.ok(!r.isError); assert.ok(r.content[0].text.includes(expected), r.content[0].text.slice(0, 200));
 });
+test('get_book_page breaks pages where the printed book does', async () => {
+  const opening = { 20: 'عظيم، لا يُقْدر', 141: 'تدريبات', 152: 'قال تعالى', 160: 'الذين ضلوا' };
+  for (const [page, words] of Object.entries(opening)) assert.ok((await call('get_book_page', { page: Number(page) })).content[0].text.startsWith(`## ص ${page}\n${words}`), `page ${page}`);
+  assert.ok((await call('get_book_page', { page: 19 })).content[0].text.endsWith('شيء'));
+});
 test('says so when the book does not cover an ayah', async () => {
   const r = await call('get_ayah_balagha', { surah: 114, ayah: 6 });
   assert.ok(!r.isError); assert.match(r.content[0].text, /لم يتناول الكتاب/);

@@ -21704,7 +21704,7 @@ ${rows.slice(offset, offset + limit).map(fmt).join("\n\n")}` + (rows.length > of
 \u0627\u0644\u0645\u0639\u0631\u0648\u0636 ${offset + 1}-${offset + limit}. \u0644\u0644\u0645\u0632\u064A\u062F: offset=${offset + limit}` : ""));
 var ro = { readOnlyHint: true, openWorldHint: false };
 var surahArg = external_exports.union([external_exports.number().int(), external_exports.string()]).describe("Surah number 1-114 or Arabic name, e.g. 2 or \u0627\u0644\u0628\u0642\u0631\u0629");
-var server = new McpServer({ name: "balagha-mcp", version: "1.0.0" }, {
+var server = new McpServer({ name: "balagha-mcp", version: "1.0.1" }, {
   instructions: `Rhetoric (balagha) of Quran verses from \xAB${meta.title}\xBB by ${meta.author}. ${records.length} entries. It covers only the verses the author cites; if a verse is missing, say so instead of guessing. Cite the page. Text between ** ** is the word the author highlighted.`
 });
 server.registerTool("get_ayah_balagha", {

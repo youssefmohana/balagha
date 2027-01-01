@@ -1,4 +1,4 @@
-{"manifest_version":"0.3","name":"balagha-mcp","display_name":"البلاغة القرآنية","version":"1.0.0",
+{"manifest_version":"0.3","name":"balagha-mcp","display_name":"البلاغة القرآنية","version":"1.0.1",
 "description":"Look up the rhetorical devices (balagha) of Quran verses, with the author's explanation, from the book Durus fi al-Balagha al-Quraniyya.",
 "author":{"name":"Hossam H. Sallam"},
 "server":{"type":"node","entry_point":"server/index.js","mcp_config":{"command":"node","args":["${__dirname}/server/index.js"],"env":{}}},

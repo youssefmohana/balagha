@@ -9,6 +9,7 @@ import * as views from './views.mjs';
 const $ = (id) => document.getElementById(id);
 const main = $('main'), root = document.documentElement;
 const TITLE = document.title, TOAST_MS = 2600, TYPING_MS = 150, SWIPE = 60;
+let under = null, underTitle = ''; // address of the screen on which a verse is open
 let book, index, staged, current, chapter = '', shown = views.pageSize, study = false;
 
 const toast = (text) => {
@@ -21,7 +22,7 @@ onSaveError(() => toast('تعذر الحفظ في هذا المتصفح. قد ت
 const audio = new Audio();
 const NO_AUDIO = 'تعذر تشغيل التلاوة. تحقق من الاتصال بالإنترنت.';
 let queue = [], playing = null;
-const stop = () => { audio.pause(); queue = []; if (playing) { playing.textContent = 'استمع'; playing = null; } };
+const stop = () => { audio.pause(); queue = []; if (playing) { playing.textContent = 'استمع'; playing.classList.remove('on'); playing = null; } };
 const advance = () => {
   const [next, ...rest] = queue;
   if (!next) return stop();
@@ -34,7 +35,7 @@ const play = (button, v) => {
   const again = playing === button;
   stop();
   if (again) return;
-  playing = button; button.textContent = 'أوقف'; queue = audioUrls(v); advance();
+  playing = button; button.textContent = 'أوقف'; button.classList.add('on'); queue = audioUrls(v); advance();
 };
 
 // ---- Screens
@@ -61,10 +62,10 @@ const markContents = (p) => {
 const drawPage = (p) => {
   $('book').innerHTML = pageSheet(book, p); mask();
   const [back, next] = $('txt').querySelectorAll('.turn button');
-  back.disabled = p === 1; next.textContent = p === book.last ? 'أتممت الكتاب' : 'الصفحة التالية';
-  $('count').textContent = `${ar(p)} من ${ar(book.last)}`; $('along').firstChild.style.width = `${(p / book.last) * 100}%`;
+  back.disabled = p === 1; next.querySelector('.txt').innerHTML = p === book.last ? 'أتممت الكتاب' : '<i>الصفحة </i>التالية';
+  $('count').innerHTML = `<b>${ar(p)}</b> <small>من ${ar(book.last)}</small>`; $('along').firstChild.style.width = `${(p / book.last) * 100}%`;
   set({ page: p, at: null }); markContents(p);
-  history.replaceState(null, '', `#page/${p}`); // the address always names the page on screen
+  history.replaceState(null, '', `#page/${p}`); under = location.hash; // the address always names the page on screen
   document.title = `صفحة ${ar(p)} | ${TITLE}`;
 };
 const openPage = (wanted, target) => {
@@ -109,15 +110,34 @@ const routes = {
   surahs: () => { main.innerHTML = views.surahs(book); return 'السور'; },
   surah: (n) => { const k = Number(n); if (!book.surahs[k - 1]) return routes.surahs(); main.innerHTML = views.surah(book, k); return `سورة ${book.surahs[k - 1]}`; },
   verses: () => { shown = views.pageSize; main.innerHTML = views.verses(book); drawList(); return 'الشواهد'; },
-  v: (i) => { const v = book.verses[i]; if (!v?.tp) return routes.verses(); main.innerHTML = views.oneVerse(v); return v.ref; },
   cards: () => { current ??= views.pickCard(book); main.innerHTML = views.cards(book, current); return 'التدرّب'; },
   quiz: () => { main.innerHTML = views.quiz(book, chapter); return 'أسئلة الكتاب'; },
   saved: () => { main.innerHTML = views.saved(book); return 'دفتري'; },
 };
-const NAV = { page: 'read', at: 'read', surah: 'surahs', v: 'verses', quiz: 'cards' };
+const NAV = { page: 'read', at: 'read', surah: 'surahs', quiz: 'cards' };
+const verseAt = (hash) => { const [, i] = hash.match(/^#v\/(\d+)$/) ?? []; return book.verses[i]?.tp ? book.verses[i] : null; };
+const showVerse = (v) => {
+  const box = $('ayah'), opening = !box.open;
+  if (opening) underTitle = document.title;
+  stop(); box.innerHTML = views.ayah(book, v); document.title = `${v.ref} | ${TITLE}`;
+  const at = book.cited.indexOf(v), [back, next] = box.querySelectorAll('.flip');
+  back.disabled = at === 0; next.disabled = at === book.cited.length - 1;
+  if (opening) box.showModal();
+  box.querySelector('h2').focus({ preventScroll: true });
+};
+// From one open verse to another: the address changes but "back" still leaves in one step.
+const swapVerse = (v) => { history.replaceState(history.state, '', `#v/${v.i}`); showVerse(v); };
+const closeVerse = () => {
+  if (history.state?.direct) { history.replaceState(null, '', under); go(false); } else history.back();
+};
 const go = (fresh = true) => {
-  const [name, ...args] = location.hash.slice(1).split('/');
+  const v = verseAt(location.hash), wasOpen = $('ayah').open;
+  if (v && under !== null) { $('search').close(); showVerse(v); return; }
+  if (v) { under = `#surah/${v.s}`; history.replaceState({ direct: true }, '', location.hash); } // a shared link: its surah goes underneath
+  $('ayah').close();
+  const [name, ...args] = (v ? under : location.hash).slice(1).split('/');
   const route = Object.hasOwn(routes, name) ? name : 'home';
+  if (wasOpen && location.hash === under && route !== 'saved') { stop(); document.title = underTitle; return; } // the screen below is still as it was
   stop(); $('search').close(); $('help').close();
   const reading = READING.includes(route);
   if (!reading || !$('book')) scrollTo(0, 0);
@@ -126,6 +146,8 @@ const go = (fresh = true) => {
   if (!reading) document.title = title ? `${title} | ${TITLE}` : TITLE;
   document.querySelectorAll('#nav a').forEach((a) => (a.dataset.nav === (NAV[route] ?? route) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   main.querySelector('.page, h1')?.focus({ preventScroll: true });
+  if (!v) under = location.hash;
+  if (v) showVerse(v);
 };
 // Setting the same hash fires no event, so repeat the jump by hand.
 const visit = (hash) => { if (location.hash === hash) go(); else location.hash = hash; };
@@ -143,6 +165,11 @@ const download = (name, text) => {
 };
 const cite = (v) => `﴿${plain(v.m)}﴾ [${v.ref}]\n${label(v)}\n${v.ex}\n(د. حسام محمد أيوب، ${TITLE}، ص ${ar(v.pg)})`;
 
+// The same verse can be on the screen below and open above it.
+const markSaved = (i) => document.querySelectorAll(`[data-act=save][data-i="${i}"]`).forEach((b) => {
+  const on = Boolean(get().saved[i]); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'في دفتري' : 'احفظ';
+});
+
 const actions = {
   play: (b) => play(b, book.verses[b.dataset.i]),
   copy: (b) => navigator.clipboard.writeText(cite(book.verses[b.dataset.i])).then(() => toast('نُسخت الآية مع الشرح والمصدر'), () => toast('تعذر النسخ من هذا المتصفح')),
@@ -158,8 +185,11 @@ const actions = {
     if (had && saved[i].note && !confirm('ستُحذف ملاحظتك على هذه الآية أيضا. هل تزيلها من دفترك؟')) return;
     set({ saved: had ? without(saved, i) : { ...saved, [i]: { note: '' } } });
     if (location.hash.startsWith('#saved')) { refresh(); return; }
-    b.setAttribute('aria-pressed', String(!had)); b.textContent = had ? 'احفظ' : 'في دفتري';
+    markSaved(i);
+    if (had) document.querySelectorAll(`[data-note="${i}"]`).forEach((t) => { t.value = ''; });
   },
+  close: closeVerse,
+  ayahstep: (b) => { const next = book.cited[book.cited.indexOf(verseAt(location.hash)) + Number(b.dataset.d)]; if (next) swapVerse(next); },
   inbook: (b) => { location.hash = `at/${b.dataset.i}`; },
   guess: (b) => {
     if (b.dataset.hit) { $('ask').textContent = 'أحسنت! هذا موضع الشاهد.'; revealStage(); burstAt(b); } else { b.classList.add('miss'); $('ask').textContent = 'ليست هذه. جرّب كلمة أخرى.'; }
@@ -179,8 +209,8 @@ const actions = {
     const { n, o } = b.dataset;
     if (book.quiz[n - 1].a === Number(o)) burstAt(b);
     set({ ans: { ...get().ans, [n]: Number(o) } });
-    if (location.hash === '#quiz') refresh(); else $(`q${n}`).outerHTML = question(book.quiz[n - 1], book);
-    $(`q${n}`).focus({ preventScroll: true });
+    if (location.hash === '#quiz') refresh(); else document.querySelectorAll(`#q${n}`).forEach((q) => { q.outerHTML = question(book.quiz[n - 1], book); });
+    [...document.querySelectorAll(`#q${n}`)].at(-1).focus({ preventScroll: true });
   },
   retry: () => {
     const reset = new Set(book.quiz.filter((x) => !chapter || x.ch === chapter).map((x) => String(x.n)));
@@ -229,7 +259,15 @@ const listen = () => {
   });
   main.addEventListener('input', ({ target: t }) => {
     if (t.id === 'vq') listSoon();
-    if (t.dataset.note) set({ saved: { ...get().saved, [t.dataset.note]: { note: t.value } } });
+  });
+  document.addEventListener('input', ({ target: t }) => {
+    if (!t.dataset.note) return;
+    set({ saved: { ...get().saved, [t.dataset.note]: { note: t.value } } }); markSaved(t.dataset.note);
+  });
+  $('ayah').addEventListener('cancel', (e) => { e.preventDefault(); closeVerse(); });
+  $('ayah').addEventListener('click', (e) => {
+    if (e.target === $('ayah')) closeVerse();
+    const v = verseAt(e.target.closest('a')?.hash ?? ''); if (v) { e.preventDefault(); swapVerse(v); }
   });
   main.addEventListener('change', ({ target: t }) => {
     if (t.id === 'vt') { shown = views.pageSize; drawList(); }
@@ -246,9 +284,10 @@ const listen = () => {
     const typing = e.target.closest('input,textarea,select');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } else if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); } else if (['?', '؟'].includes(e.key) && !typing) openHelp();
     if (e.target.classList.contains('hid') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); unmask(e.target); }
+    const arrow = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
+    if (arrow && !typing && $('ayah').open) $('ayah').querySelector(`[data-d="${arrow}"]`).click();
     if (typing || e.ctrlKey || e.altKey || e.metaKey || !$('txt') || document.querySelector('dialog[open]')) return;
-    const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
-    if (step) turn(step);
+    if (arrow) turn(arrow);
   });
   // Swipe right for the next page, left for the previous one. A mostly vertical move is a scroll.
   let from = null;
@@ -272,7 +311,7 @@ const start = async () => {
   root.style.setProperty('--fs', `${get().fs}px`); themeLabel();
   const response = await fetch('data/book.json');
   if (!response.ok) throw new Error(`book.json: ${response.status}`);
-  book = await response.json(); book.pages = layout(book); index = buildIndex(book);
+  book = await response.json(); book.pages = layout(book); book.cited = book.verses.filter((v) => v.tp).sort((x, y) => x.pg - y.pg || x.i - y.i); index = buildIndex(book);
   const old = get(); if (old.page == null && book.sections[old.sec]) set({ page: book.sections[old.sec].pg });
   listen(); go();
 };

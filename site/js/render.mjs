@@ -7,6 +7,11 @@ export const label = (v) => (v.dv === v.tp ? v.tp : `${v.tp}، ${v.dv}`);
 const words = (v, mark) => tokens(v.m).map((t) => (t.hit && mark ? `<mark>${esc(t.text)}</mark>` : esc(t.text))).join(' ');
 export const verse = (v, mark = true) => `﴿${words(v, mark)}﴾`;
 
+// The verse text itself is the link that opens it.
+const openable = (v) => `<a class="open" href="#v/${v.i}" title="افتح الآية">${verse(v)}</a>`;
+// Previous and next buttons: a chevron on a gold star.
+export const flip = (act, step, text) => `<button class="flip" data-act="${act}" data-d="${step}"><span class="orb"><svg aria-hidden="true"><use href="#star"/></svg><svg class="chev" aria-hidden="true"><use href="#chev"/></svg></span><span class="txt">${text}</span></button>`;
+
 export const verseTools = (v) => {
   const on = Boolean(get().saved[v.i]);
   return `<button data-act="play" data-i="${v.i}" aria-label="استمع إلى ${esc(v.ref)}">استمع</button>
@@ -16,7 +21,7 @@ export const verseTools = (v) => {
 };
 
 export const card = (v, { inBook = true } = {}) => `<article class="card" id="v${v.i}">
-  <p class="q">${verse(v)}</p>
+  <p class="q">${openable(v)}</p>
   <div><h3>${esc(label(v))}</h3><p class="src">${esc(v.ref)}، ص ${ar(v.pg)}</p>
   <p class="ex">${esc(v.ex)}</p>
   <div class="row">${verseTools(v)}${inBook ? `<button data-act="inbook" data-i="${v.i}">موضعها في الكتاب</button>` : ''}</div></div></article>`;
@@ -26,7 +31,7 @@ const run = (verses) => (r) => {
   if (Array.isArray(r)) return `<b>${esc(r[0])}</b>`;
   if (r.q) return `<span class="iq">﴿${esc(r.q)}﴾</span>`;
   const v = verses[r.v];
-  return `<span class="vs" id="t${v.i}"><span class="q">${verse(v)}</span><span class="src">${esc(v.ref)}${v.tp ? `، ${esc(label(v))}` : ''}</span>${v.tp ? `<span class="row">${verseTools(v)}</span>` : ''}</span>`;
+  return `<span class="vs" id="t${v.i}"><span class="q">${v.tp ? openable(v) : verse(v)}</span><span class="src">${esc(v.ref)}${v.tp ? `، ${esc(label(v))}` : ''}</span>${v.tp ? `<span class="row">${verseTools(v)}</span>` : ''}</span>`;
 };
 const hasVerse = (block) => Boolean(block) && block[0] !== 'quiz' && block[2].some((r) => r.v != null);
 

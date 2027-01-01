@@ -19,8 +19,7 @@ const headText = ([type, , runs]) => (type === 'h' ? runs.map((r) => (typeof r =
 const headed = sections.map((s) => {
   const hk = s.p.findIndex((b, k) => k < 2 && headText(b).includes(s.t.slice(0, 12)));
   const lines = printed[s.p[0][1]], intro = lines.findIndex((l) => l.startsWith('مدخل'));
-  const h = hk >= 0 ? headText(s.p[hk]) : s.t === 'المدخل' ? lines.slice(0, intro).join(' ') : lines.find((l) => l.startsWith(s.t))
-    ?? (s.pg === 141 ? s.t : null); // printed on page 141, lost in the text extraction
+  const h = hk >= 0 ? headText(s.p[hk]) : s.t === 'المدخل' ? lines.slice(0, intro).join(' ') : lines.find((l) => l.startsWith(s.t));
   if (!h) throw new Error(`no printed heading for section ${s.i}: ${s.t}`);
   return { ...s, hk, h: h.replace(/\s*:\s*$/, '') };
 });

@@ -25,6 +25,7 @@
 <svg hidden aria-hidden="true"><defs>
 <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1l3.2 3.2h4.6v4.6L23 12l-3.2 3.2v4.6h-4.6L12 23l-3.2-3.2H4.2v-4.6L1 12l3.2-3.2V4.2h4.6z"/></symbol>
 <symbol id="logo" viewBox="0 0 120 120"><path fill="currentColor" d="M108 18C113 50 106 74 84 74C73 74 65 75 60 80C55 75 47 74 36 74C12 74 5 54 13 30L27 35C23 50 26 59 38 59C48 59 55 61 60 65C65 61 72 59 82 59C95 59 97 46 93 23Z"/><path fill="var(--red)" fill-rule="evenodd" d="M60.0 84.0L65.3 89.3L72.7 89.3L72.7 96.7L78.0 102.0L72.7 107.3L72.7 114.7L65.3 114.7L60.0 120.0L54.7 114.7L47.3 114.7L47.3 107.3L42.0 102.0L47.3 96.7L47.3 89.3L54.7 89.3ZM54.6 102a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M14 7l-5 5 5 5"/></symbol>
 <symbol id="moon" viewBox="0 0 24 24"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
 <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></symbol>
 </defs></svg>
@@ -39,17 +40,19 @@
 <div class="band"><i class="tiles"></i></div>
 <footer id="foot"><p>نص الكتاب: د. حسام محمد أيوب، جامعة الشرقية، سلطنة عمان. جميع الحقوق محفوظة للمؤلف.</p><p>النص القرآني برواية حفص بالرسم العثماني من quran.ws (رخصة CC BY 4.0). التلاوة بصوت الشيخ محمود خليل الحصري من everyayah.com.</p></footer>
 <dialog id="search" aria-label="البحث في الكتاب"><form method="dialog"><input id="q" type="search" autocomplete="off" placeholder="ابحث عن آية أو ظاهرة أو عبارة" aria-label="عبارة البحث"><button>إغلاق</button></form><div id="hits" aria-live="polite"></div></dialog>
+<dialog id="ayah" aria-labelledby="ayaht"></dialog>
 <dialog id="help" aria-labelledby="helpt"><form method="dialog"><h2 id="helpt">كيف تستخدم الكتاب؟</h2><button>إغلاق</button></form><div>
 <dl>
 <dt>اقرأ</dt><dd>افتح «القراءة» واختر القسم من الفهرس، ثم قلّب الصفحات بالأزرار أو بالسحب على الهاتف. يحفظ الكتاب موضعك، فاضغط «تابع» في الصفحة الأولى لتعود إلى الفقرة نفسها.</dd>
 <dt>ابحث</dt><dd>اكتب كلمة من آية أو ظاهرة من دون تشكيل، مثل: دار السلام، أو الاستعارة.</dd>
 <dt>ذاكر</dt><dd>فعّل «إخفاء الشرح للمذاكرة» أثناء القراءة، ثم اضغط الشرح المخفي لتتحقق من فهمك.</dd>
 <dt>تدرّب</dt><dd>في «التدرّب» بطاقات تعود إليك في موعد مراجعتها، وأسئلة الكتاب مع صفحة الشرح.</dd>
+<dt>افتح آية</dt><dd>اضغط نص أي آية لتفتحها مع الشرح والتلاوة ومكان لملاحظتك وشواهد مشابهة.</dd>
 <dt>دوّن</dt><dd>اضغط «احفظ» تحت أي آية، ثم اكتب ملاحظتك في «دفتري». ملاحظاتك محفوظة في هذا المتصفح وحده، فنزّل نسخة منها قبل مسح بياناته.</dd>
 <dt>اقرأ بلا إنترنت</dt><dd>بعد الزيارة الأولى يعمل الكتاب دون اتصال، ما عدا التلاوة. ويمكنك إضافته إلى الشاشة الرئيسية من قائمة المتصفح.</dd>
 </dl>
 <h3>اختصارات لوحة المفاتيح</h3>
-<dl class="keys"><dt><kbd>/</kbd></dt><dd>البحث</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>الصفحة التالية والسابقة أثناء القراءة</dd><dt><kbd>?</kbd></dt><dd>هذه المساعدة</dd></dl></div></dialog>
+<dl class="keys"><dt><kbd>/</kbd></dt><dd>البحث</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>التالي والسابق في الكتاب أو في الآيات المفتوحة</dd><dt><kbd>?</kbd></dt><dd>هذه المساعدة</dd></dl></div></dialog>
 <div id="toast" role="status"></div>
 <noscript><p class="wait">يحتاج الكتاب التفاعلي إلى تفعيل JavaScript في المتصفح.</p></noscript>
 </body>

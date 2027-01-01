@@ -1,7 +1,7 @@
 // One function per screen: takes the book and the reader's state, returns HTML.
 import { ar, cardDeck, cardOptions, esc, findVerses, groupBy, nextCard, tokens } from './lib.mjs';
 import { get } from './store.mjs';
-import { arch, card, label, question, star, verse, verseTools } from './render.mjs';
+import { arch, card, flip, label, question, star, verse, verseTools } from './render.mjs';
 
 const PAGE = 20;
 const MAX_STAGE_LENGTH = 110;
@@ -41,7 +41,7 @@ export const read = (book) => `<div class="reader"><aside id="side"><details id=
     <label><input type="checkbox" id="study"> إخفاء الشرح للمذاكرة</label>
     <form id="jump"><label for="pgno">صفحة</label><input id="pgno" inputmode="numeric" maxlength="3" autocomplete="off"><button>انتقل</button></form></div>
   <div id="book"></div>
-  <nav class="turn" aria-label="تقليب الصفحات"><button data-act="turn" data-d="-1">الصفحة السابقة</button><span id="count" role="status"></span><button class="go" data-act="turn" data-d="1">الصفحة التالية</button><div id="along"><i></i></div></nav></article></div>`;
+  <nav class="turn turnbar" aria-label="تقليب الصفحات">${flip('turn', -1, '<i>الصفحة </i>السابقة')}<span id="count" role="status"></span>${flip('turn', 1, '<i>الصفحة </i>التالية')}<div id="along"><i></i></div></nav></article></div>`;
 
 export const surahs = (book) => {
   const by = groupBy(book.verses.filter((v) => v.tp), (v) => v.s);
@@ -66,7 +66,25 @@ export const verseList = (index, query, topic, shown) => {
   return `<p class="lead" role="status">${rows.length ? count(rows.length, VERSES) : 'لا توجد نتائج. جرّب كلمة واحدة، أو اختر «كل الأبواب».'}</p>${rows.slice(0, shown).map((v) => card(v)).join('')}${rows.length > shown ? '<button data-act="more" class="wide">اعرض المزيد</button>' : ''}`;
 };
 export const pageSize = PAGE;
-export const oneVerse = (v) => `<section class="wrap"><a href="#verses">كل الشواهد</a><h1 tabindex="-1">${esc(v.ref)}</h1>${card(v)}</section>`;
+
+const SIMILAR = 3;
+const verseLink = (v) => `<a href="#v/${v.i}"><span class="q">${verse(v)}</span><small>${esc(v.ref)}، ${esc(label(v))}</small></a>`;
+const block = (title, html) => (html ? `<section><h3>${title}</h3>${html}</section>` : '');
+// One verse opened on its own, with everything the book and the reader have on it.
+export const ayah = (book, v) => {
+  const cited = book.verses.filter((x) => x.tp && x.i !== v.i), here = (x) => x.s === v.s && x.a <= v.b && x.b >= v.a;
+  const also = cited.filter(here), alike = cited.filter((x) => x.tp === v.tp && !here(x));
+  const similar = [...alike.filter((x) => x.dv === v.dv), ...alike.filter((x) => x.dv !== v.dv)].slice(0, SIMILAR);
+  const asked = book.quiz.filter((x) => x.src === v.i || x.v.some((i) => here(book.verses[i])));
+  const words = tokens(v.m).map((t, n) => `<span class="wd" style="--n:${Math.min(n, 40)}">${t.hit ? `<mark>${esc(t.text)}</mark>` : esc(t.text)}</span>`).join(' ');
+  return `<div class="ayah-top"><button data-act="close">إغلاق</button><span>${ar(book.cited.indexOf(v) + 1)} من ${ar(book.cited.length)}</span></div>
+  <div class="ayah-body"><header class="ayah-head"><i class="tiles"></i><h2 id="ayaht" tabindex="-1">سورة ${esc(v.ref)}</h2><p class="q${v.m.length > 260 ? ' long' : ''}">﴿${words}﴾</p></header>
+  <div class="row tools2">${verseTools(v)}<button data-act="inbook" data-i="${v.i}">موضعها في الكتاب، ص ${ar(v.pg)}</button></div>
+  <section><p class="kick">${esc(v.ch)}${v.ch === v.tp ? '' : `، ${esc(v.tp)}`}</p><h3 class="dev">${esc(v.dv)}</h3><h4>شرح المؤلف</h4><p class="ex">${esc(v.ex)}</p></section>
+  <section><label class="note">ملاحظتك على الآية<textarea data-note="${v.i}" rows="3" placeholder="اكتب ما فهمته، ويُحفظ في دفترك">${esc(get().saved[v.i]?.note ?? '')}</textarea></label></section>
+  ${block('ظواهر أخرى في الآية نفسها', also.map(verseLink).join(''))}${block('اختبر نفسك', asked.map((x) => question(x, book)).join(''))}${block('شواهد مشابهة', similar.map(verseLink).join(''))}</div>
+  <nav class="turnbar" aria-label="بين الآيات">${flip('ayahstep', -1, 'الآية السابقة')}${flip('ayahstep', 1, 'الآية التالية')}</nav>`;
+};
 
 const tabs = (on) => `<div class="tabs"><a href="#cards"${on === 'cards' ? ' aria-current="page"' : ''}>بطاقات الظواهر</a><a href="#quiz"${on === 'quiz' ? ' aria-current="page"' : ''}>أسئلة الكتاب</a></div>`;
 export const pickCard = (book) => {

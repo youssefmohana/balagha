@@ -2,11 +2,12 @@
 import { ar, audioUrls, buildIndex, pageTarget, plain, review, search } from './lib.mjs';
 import { FONT, get, onSaveError, set, without } from './store.mjs';
 import { label, question } from './render.mjs';
+import { currentSheet, showSheet, turnSheet } from './turn.mjs';
 import * as views from './views.mjs';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main'), root = document.documentElement;
-const TITLE = document.title, TOAST_MS = 2600, TYPING_MS = 150;
+const TITLE = document.title, TOAST_MS = 2600, TYPING_MS = 150, SWIPE = 60;
 let book, index, staged, current, chapter = '', shown = views.pageSize, study = false;
 
 const toast = (text) => {
@@ -42,8 +43,29 @@ const mask = () => main.querySelectorAll('.exp').forEach((e) => {
 });
 const unmask = (e) => { e.classList.remove('hid'); for (const a of ['tabindex', 'role', 'aria-label']) e.removeAttribute(a); };
 const sectionOf = (i) => book.sections.find((s) => s.p.some((b) => b[0] !== 'quiz' && b[2].some((r) => r.v === i)));
+const labelTurn = () => {
+  const { sec } = get(), all = [...$('txt').querySelectorAll('.page')], n = all.indexOf(currentSheet());
+  const [back, next] = $('txt').querySelectorAll('.turn button');
+  back.textContent = n ? 'الصفحة السابقة' : 'القسم السابق'; back.disabled = !n && !sec;
+  next.textContent = n < all.length - 1 ? 'الصفحة التالية' : book.sections[sec + 1] ? 'القسم التالي' : 'أتممت الكتاب';
+  $('count').textContent = `${ar(n + 1)} من ${ar(all.length)}`;
+};
+const openSheet = (sheet) => { showSheet(sheet); labelTurn(); };
+// One page on or back. Past the last page the section counts as finished and the next one opens.
+const turn = (step) => {
+  const all = [...$('txt').querySelectorAll('.page')], to = all[all.indexOf(currentSheet()) + step], { sec, done } = get();
+  if (to) { stop(); turnSheet(step, () => openSheet(to)); markPlace(); return; }
+  if (step > 0 && !done[sec]) { set({ done: { ...done, [sec]: 1 } }); toast('بارك الله فيك، أتممت هذا القسم'); }
+  if (!book.sections[sec + step]) { if (step > 0) location.hash = 'home'; return; }
+  turnSheet(step, () => {
+    history.pushState(null, '', `#read/${sec + step}`); go();
+    if (step < 0) openSheet([...$('txt').querySelectorAll('.page')].at(-1));
+  });
+  markPlace();
+};
 const flash = (id) => {
   const e = $(id); if (!e) return;
+  if (e.closest('#txt .page')) openSheet(e.closest('.page'));
   e.scrollIntoView({ block: e.matches('.page') ? 'start' : 'center' }); e.classList.add('flash-on'); setTimeout(() => e.classList.remove('flash-on'), 2200);
 };
 const showSection = (i, target) => {
@@ -53,7 +75,7 @@ const showSection = (i, target) => {
   $('tocbox').open = matchMedia('(min-width:1000px)').matches;
   const here = $('side').querySelector('[aria-current]');
   $('side').scrollTop = here.offsetTop - 120;
-  $('study').checked = study; mask();
+  $('study').checked = study; mask(); openSheet($('txt').querySelector('.page'));
   if (target) flash(target);
   return section.t;
 };
@@ -127,10 +149,7 @@ const actions = {
     const deck = views.stageDeck(book).filter((v) => v !== staged);
     staged = deck[Math.floor(Math.random() * deck.length)]; $('stage').innerHTML = views.stage(staged);
   },
-  done: (b) => {
-    const i = Number(b.dataset.i); set({ done: { ...get().done, [i]: 1 } });
-    location.hash = i + 1 < book.sections.length ? `read/${i + 1}` : 'home';
-  },
+  turn: (b) => turn(Number(b.dataset.d)),
   font: (b) => {
     const fs = Math.min(FONT.max, Math.max(FONT.min, get().fs + Number(b.dataset.d)));
     set({ fs }); root.style.setProperty('--fs', `${fs}px`);
@@ -167,13 +186,14 @@ const themeLabel = () => {
   const dark = isDark(), text = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
   $('theme').querySelector('use').setAttribute('href', dark ? '#sun' : '#moon');
   $('theme').querySelector('span').textContent = text; $('theme').setAttribute('aria-label', text); $('theme').title = text;
-  document.querySelector('meta[name=theme-color]').content = dark ? '#142a73' : '#ffffff';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#101838' : '#ffffff';
 };
 const openHelp = () => { if (!document.querySelector('dialog[open]')) $('help').showModal(); };
-const TOP = 200; // less scrolling than this counts as the start of the section
+const TOP = 200; // less scrolling than this counts as the start of the page
 const markPlace = () => {
   if (!$('txt')) return;
-  const block = scrollY < TOP ? null : [...$('txt').querySelectorAll('[id^=b]')].find((e) => e.getBoundingClientRect().bottom > innerHeight / 2);
+  const sheet = currentSheet(), blocks = [...sheet.querySelectorAll('[id^=b]')], scrolled = sheet.getBoundingClientRect().top < -TOP;
+  const block = scrolled ? blocks.find((e) => e.getBoundingClientRect().bottom > innerHeight / 2) : sheet.previousElementSibling.matches('.page') ? blocks[0] : null;
   const at = block ? Number(block.id.slice(1)) : null;
   if (at !== get().at) set({ at });
 };
@@ -204,9 +224,18 @@ const listen = () => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } else if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); } else if (['?', '؟'].includes(e.key) && !typing) openHelp();
     if (e.target.classList.contains('hid') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); unmask(e.target); }
     if (typing || e.ctrlKey || e.altKey || e.metaKey || !$('txt') || document.querySelector('dialog[open]')) return;
-    const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key], to = get().sec + step;
-    if (step && book.sections[to]) location.hash = `read/${to}`;
+    const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
+    if (step) turn(step);
   });
+  // Swipe right for the next page, left for the previous one. A mostly vertical move is a scroll.
+  let from = null;
+  main.addEventListener('touchstart', (e) => { from = e.touches.length === 1 && e.target.closest('.page') ? e.touches[0] : null; }, { passive: true });
+  main.addEventListener('touchend', (e) => {
+    if (!from || !$('txt') || String(getSelection())) return;
+    const dx = e.changedTouches[0].clientX - from.clientX, dy = e.changedTouches[0].clientY - from.clientY;
+    from = null;
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy)) turn(Math.sign(dx));
+  }, { passive: true });
   $('find').onclick = openSearch; $('helper').onclick = openHelp; $('q').oninput = searchSoon;
   $('hits').onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); $('search').close(); visit(a.hash); } };
   $('skip').onclick = (e) => { e.preventDefault(); main.focus(); };

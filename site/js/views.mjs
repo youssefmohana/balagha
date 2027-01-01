@@ -27,23 +27,23 @@ export const home = (book, staged) => {
     const questions = s.p.filter((b) => b[0] === 'quiz').length;
     return verses ? count(verses, VERSES) : questions ? count(questions, QUESTIONS) : `ص ${ar(s.pg)}`;
   };
-  return `<section class="hero"><svg class="ghost" aria-hidden="true"><use href="#ba"/></svg>
-    <div class="intro"><h1 tabindex="-1">دروس في البلاغة القرآنية</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
+  return `<section class="hero"><i class="tiles"></i>
+    <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">دروس في البلاغة القرآنية</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
     <a class="go" href="#read/${sec ?? 0}${at == null ? '' : `/${at}`}">${sec == null ? 'ابدأ القراءة' : `تابع: ${esc(book.sections[sec]?.t ?? '')}`}</a></div>
-    <div class="stage" id="stage">${stage(staged)}</div></section>
+    <div class="niche"><div class="arch"><i class="tiles"></i></div><svg class="rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 101V40C1 24 30 20 50 1C70 20 99 24 99 40V101Z"/></svg><div class="stage" id="stage">${stage(staged)}</div></div></section>
+  <div class="band"><i class="tiles"></i></div>
   <section class="wrap toc"><div class="head"><h2>محتويات الكتاب</h2><p>${finished ? `أتممت ${ar(finished)} من ${ar(units.length)} قسما` : 'تظهر نجمة حمراء بجوار كل قسم تُتمّه'}</p></div>
   ${chapters(book.sections).map(([ch, list]) => `<div class="chap"><h3>${esc(ch)}</h3><ul>${list.map((s) => `<li><a href="#read/${s.i}" class="${done[s.i] ? 'done' : ''}">${star}<span>${esc(s.t)}${done[s.i] ? '<i class="sr"> (أتممته)</i>' : ''}</span><small>${detail(s)}</small></a></li>`).join('')}</ul></div>`).join('')}</section>`;
 };
 
 export const read = (book, section) => {
-  const { done } = get(), last = section.i === book.sections.length - 1;
+  const { done } = get();
   return `<div class="reader"><aside id="side"><details id="tocbox"><summary>فهرس الكتاب</summary><nav aria-label="فهرس الكتاب">${chapters(book.sections).map(([ch, list]) => `<h4>${esc(ch)}</h4>${list.map((s) => `<a href="#read/${s.i}" class="${done[s.i] ? 'done' : ''}"${s.i === section.i ? ' aria-current="page"' : ''}>${star}${esc(s.t)}</a>`).join('')}`).join('')}</nav></details></aside>
   <article id="txt"><div class="bar"><button data-act="font" data-d="-1" aria-label="تصغير الخط">أ−</button><button data-act="font" data-d="1" aria-label="تكبير الخط">أ+</button>
     <label><input type="checkbox" id="study"> إخفاء الشرح للمذاكرة</label>
     <form id="jump"><label for="pgno">صفحة</label><input id="pgno" inputmode="numeric" maxlength="3" autocomplete="off"><button>انتقل</button></form></div>
-  ${sectionBody(section, book, `<p class="kick">${esc(section.ch)}</p><h1 tabindex="-1">${esc(section.t)}</h1>`)}
-  <div class="pager">${section.i ? `<a href="#read/${section.i - 1}">السابق: ${esc(book.sections[section.i - 1].t)}</a>` : '<span></span>'}
-  <button class="go" data-act="done" data-i="${section.i}">${last ? 'أتممت الكتاب' : `أتممت القسم، التالي: ${esc(book.sections[section.i + 1].t)}`}</button></div></article></div>`;
+  ${sectionBody(section, book, `<header class="unwan"><i class="tiles"></i><p class="kick">${esc(section.ch)}</p><h1 tabindex="-1">${esc(section.t)}</h1></header>`)}
+  <nav class="turn" aria-label="تقليب الصفحات"><button data-act="turn" data-d="-1"></button><span id="count" role="status"></span><button class="go" data-act="turn" data-d="1"></button></nav></article></div>`;
 };
 
 export const surahs = (book) => {
@@ -84,7 +84,7 @@ export const cards = (book, current) => {
   if (!current) return `<section class="wrap slim">${tabs('cards')}<h1 tabindex="-1">ما الظاهرة؟</h1>${status}<p class="empty">أنهيت بطاقات اليوم. تعود كل بطاقة للمراجعة في موعدها.</p></section>`;
   const { v, options, chosen } = current, done = chosen != null;
   return `<section class="wrap slim">${tabs('cards')}<h1 tabindex="-1">ما الظاهرة؟</h1>${status}
-  <div class="flash"><p class="q big">${verse(v)}</p><p class="src">${esc(v.ref)}</p></div>
+  <div class="flash"><i class="tiles"></i><p class="q big">${verse(v)}</p><p class="src">${esc(v.ref)}</p></div>
   <div class="op two">${options.map((o) => `<button data-act="pick" data-t="${esc(o)}"${done ? ' disabled' : ''} class="${!done ? '' : o === v.tp ? 'yes' : o === chosen ? 'no' : ''}">${esc(o)}</button>`).join('')}</div>
   ${done ? `<div class="after" role="status"><h3>${chosen === v.tp ? 'صحيح: ' : 'الجواب: '}${esc(label(v))}</h3><p class="ex">${esc(v.ex)}</p><div class="row"><button class="go" data-act="nextcard">البطاقة التالية</button>${verseTools(v)}</div></div>` : '<p class="hint">الأبواب كما صنّف المؤلف الشاهد. البطاقة التي تخطئها تعود قريبا، والتي تصيبها تعود بعد مدة أطول.</p>'}</section>`;
 };

@@ -41,7 +41,7 @@ export const question = (x, { verses }) => {
 };
 
 // One section of the book as sheets, one per printed page. `head` goes on the first sheet.
-const endSheet = (page) => `<p class="folio" aria-hidden="true">${ar(page)}</p></section>`;
+const endSheet = (page) => `<p class="folio" aria-hidden="true"><span>${ar(page)}</span></p></section>`;
 export const sectionBody = (section, book, head = '') => {
   const draw = run(book.verses);
   let page = 0, listOpen = false, html = '';
@@ -49,7 +49,7 @@ export const sectionBody = (section, book, head = '') => {
     const [type, pg, runs] = block;
     if (listOpen && (type !== 'li' || pg !== page)) { html += '</ul>'; listOpen = false; }
     if (pg !== page) { html += `${page ? endSheet(page) : ''}<section class="page" id="pg${pg}" aria-label="صفحة ${ar(pg)}">${page ? '' : head}`; page = pg; }
-    if (type === 'quiz') { html += runs.map((n) => question(book.quiz[n - 1], book)).join(''); return; }
+    if (type === 'quiz') { html += `<div id="b${k}">${runs.map((n) => question(book.quiz[n - 1], book)).join('')}</div>`; return; }
     const body = runs.map(draw).join('');
     if (type === 'h') {
       const text = runs.map((r) => (typeof r === 'string' ? r : r[0] ?? '')).join('');

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as lib from './site/js/lib.mjs';
 import { pageSheet } from './site/js/render.mjs';
 import { clean } from './site/js/store.mjs';
+import { answerLines, answers } from './site/js/exercises.mjs';
 
 const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const book = json('./site/data/book.json');
@@ -161,4 +162,24 @@ test('set-answer changes one answer in every copy and nothing else', () => {
     }
     for (const bad of [['3', '1', 'أ'], ['1', '999', 'أ'], ['1', '1', 'x'], []]) assert.throws(() => run(...bad));
   } finally { rmSync(dir, { recursive: true }); }
+});
+test('every dotted answer line is a field, and no dots are left on the pages', () => {
+  const data = json('./site/data/book2.json'), two = { ...data, pages: lib.layout(data) };
+  let fields = 0;
+  for (let p = 1; p <= two.last; p++) { const html = pageSheet(two, p); fields += html.match(/data-write=/g)?.length ?? 0; assert.doesNotMatch(html, /…{5}/, `page ${p}`); }
+  const dots = two.sections.flatMap((s) => s.p).filter((b) => b[0] !== 'quiz').map(lib.blockText).join('\n').match(/…{5,}/g).length;
+  assert.equal(fields, dots);
+});
+test('a question names its answers, its text and the section that explains it', () => {
+  const { sections } = json('./site/data/book2.json'), s = sections[75], lines = [...answerLines(s, sections).values()].sort((a, b) => a.n - b.n);
+  assert.deepEqual(lines.map((x) => [x.n, x.of]), [[1, 3], [2, 3], [3, 3]]);
+  const mixed = [...answerLines(sections[111], sections).values()].filter((x) => x.page === 92).sort((a, b) => a.k - b.k).slice(0, 4);
+  assert.deepEqual(mixed.map((x) => [x.prompt, x.n, x.of]), [['المشبه', 1, 0], ['المشبه به', 1, 0], ['وجه الشبه', 1, 1], ['وجه الشبه', 1, 1]]);
+  assert.match(lines[0].prompt, /^استخرج من الحديث السابق ثلاثة تشبيهات/);
+  assert.equal(lines[2].hadith, 355); assert.deepEqual(lines[2].topics.map((x) => x.t), ['التشبيه']);
+});
+test('the notebook groups written answers by question and skips empty ones', () => {
+  const two = json('./site/data/book2.json'), written = { '75-6-0': 'ثالثا', '75-4-0': 'أولا', '75-5-0': '  ', '999-1-0': 'x' };
+  assert.deepEqual(answers(two, written).map((x) => [x.page, x.texts]), [[71, ['أولا', 'ثالثا']]]);
+  assert.deepEqual(clean({ written: { '75-4-0': 'أ', b: 3 } }).written, { '75-4-0': 'أ' });
 });

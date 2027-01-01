@@ -2,6 +2,7 @@
 import { BOOK, BOOKS } from './books.mjs';
 import { ar, audioUrls, buildIndex, layout, plain, quote, review, search } from './lib.mjs';
 import { FONT, get, onSaveError, set, without } from './store.mjs';
+import { answers } from './exercises.mjs';
 import { label, pageSheet, question } from './render.mjs';
 import { burst, burstAt, reveal, still } from './motion.mjs';
 import { currentSheet, turnSheet } from './turn.mjs';
@@ -61,7 +62,7 @@ const markContents = (p) => {
   $('side').scrollTop = $('side').querySelector('[aria-current]').offsetTop - 120;
 };
 const drawPage = (p) => {
-  $('book').innerHTML = pageSheet(book, p); mask();
+  $('book').innerHTML = pageSheet(book, p); mask(); $('book').querySelectorAll('.ans').forEach((t) => { if (t.value) fit(t); });
   const [back, next] = $('txt').querySelectorAll('.turn button');
   back.disabled = p === 1; next.querySelector('.txt').textContent = p === book.last ? 'الختام' : 'التالية';
   $('count').textContent = `${ar(p)} من ${ar(book.last)}`; $('pgno').value = ar(p); $('along').firstChild.style.width = `${(p / book.last) * 100}%`;
@@ -244,7 +245,8 @@ const actions = {
   },
   nextcard: () => { current = views.pickCard(book); go(); },
   export: () => download(`daftar-${BOOK.key}.txt`, Object.entries(get().saved).filter(([i]) => book.verses[i]?.tp)
-    .map(([i, x]) => cite(book.verses[i]) + (x?.note ? `\nملاحظتي: ${x.note}` : '')).join('\n\n---\n\n')),
+    .map(([i, x]) => cite(book.verses[i]) + (x?.note ? `\nملاحظتي: ${x.note}` : ''))
+    .concat(answers(book, get().written).map((x) => `${x.prompt}\n${x.texts.map((t) => `- ${t}`).join('\n')}\n(${BOOK.title}، ص ${ar(x.page)})`)).join('\n\n---\n\n')),
 };
 
 const openSearch = () => { if (!document.querySelector('dialog[open]')) { $('search').showModal(); $('q').select(); } };
@@ -253,6 +255,13 @@ const runSearch = () => {
   $('hits').innerHTML = any ? views.hits(found) : $('q').value.trim() ? '<p class="empty">لا توجد نتائج. جرّب كلمة واحدة من دون تشكيل.</p>' : '';
 };
 const debounce = (fn) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, TYPING_MS); }; };
+// Answer fields grow with the text. The reader is told once the typing stops, not at every letter.
+const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+const keptSoon = debounce(() => {
+  const t = document.activeElement?.closest?.('[data-write]'); if (!t) return;
+  let block = t.closest('[id^=b]'); while (block && !block.querySelector('.kept')) block = block.nextElementSibling;
+  if (block) block.querySelector('.kept').textContent = t.value.trim() ? 'حُفظت في دفترك' : '';
+});
 const searchSoon = debounce(runSearch), listSoon = debounce(() => { if ($('vq')) { shown = views.pageSize; drawList(); } });
 const isDark = () => (root.dataset.theme ?? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark';
 const themeLabel = () => {
@@ -307,6 +316,11 @@ const listen = () => {
     if (t.id === 'vq') listSoon();
   });
   document.addEventListener('input', ({ target: t }) => {
+    if (t.dataset.write) {
+      const { written } = get(), key = t.dataset.write;
+      set({ written: t.value.trim() ? { ...written, [key]: t.value } : without(written, key) }); fit(t); keptSoon();
+      return;
+    }
     if (!t.dataset.note) return;
     set({ saved: { ...get().saved, [t.dataset.note]: { note: t.value } } }); markSaved(t.dataset.note);
   });

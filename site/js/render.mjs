@@ -1,6 +1,7 @@
 // HTML builders. Every value from the book goes through esc().
 import { BOOK } from './books.mjs';
 import { ar, esc, quote, tokens } from './lib.mjs';
+import { answerLines, DOTS } from './exercises.mjs';
 import { get } from './store.mjs';
 
 export const star = '<svg class="st" aria-hidden="true"><use href="#star"/></svg>';
@@ -68,7 +69,23 @@ const heading = (s, top) => (top
   ? `<header class="unwan" id="h${s.i}">${tiles}${s.ch === s.h ? '' : `<p class="kick">${esc(s.ch)}</p>`}<h1>${esc(s.h)}</h1></header>`
   : `<h2 class="mid" id="h${s.i}">${esc(s.h)}</h2>`);
 
+// A dotted line becomes a field. The last one of a question says where the book explains it.
+const answerField = (s, line, body) => {
+  const { k, prompt, n, of, blank, topics } = line, { written } = get();
+  let m = 0;
+  const html = (blank ? body.replace(/^(<b>)?\s*[-–]\s*/, '$1') : body).replace(DOTS, () => {
+    const key = `${s.i}-${k}-${m++}`, which = blank && of > 1 ? ` ${ar(n)}` : '';
+    return `<textarea class="ans" data-write="${key}" rows="1" aria-label="إجابتك${which}: ${esc(prompt)}" placeholder="${which ? `الإجابة${which}` : 'اكتب إجابتك هنا'}">${esc(written[key] ?? '')}</textarea>`;
+  });
+  if (!topics) return html;
+  const help = [line.hadith != null ? `<a href="#v/${line.hadith}">اقرأ الحديث</a>` : line.source ? `<a href="#read/${line.source.i}">عد إلى النص، ص ${ar(line.source.pg)}</a>` : '',
+    ...topics.map((t) => `<a href="#read/${t.i}">راجع ${esc(t.t)}، ص ${ar(t.pg)}</a>`)].join('');
+  return `${html}<span class="aid">${help}<span class="kept" role="status"></span></span>`;
+};
+
 const pageBlocks = (items, book) => {
+  const lines = new Map();
+  const lineOf = (s, k) => { if (!lines.has(s)) lines.set(s, answerLines(s, book.sections)); return lines.get(s).get(k); };
   const draw = run(book.verses);
   let listOpen = false, html = '';
   items.forEach(({ s, k, block }, n) => {
@@ -77,7 +94,7 @@ const pageBlocks = (items, book) => {
     if (k === 0) html += heading(s, n === 0);
     if (k === s.hk) return;
     if (type === 'quiz') { html += `<div ${id}>${runs.map((q) => question(book.quiz[q - 1], book)).join('')}</div>`; return; }
-    const body = runs.map(draw).join('');
+    const text = runs.map(draw).join(''), line = lineOf(s, k), body = line ? answerField(s, line, text) : text;
     if (type === 'h') html += `<h3 ${id}>${body}</h3>`;
     else if (type === 'li') {
       if (!listOpen) { html += '<ul>'; listOpen = true; }

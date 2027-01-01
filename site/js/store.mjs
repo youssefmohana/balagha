@@ -14,6 +14,7 @@ export const clean = (raw) => {
     sec: Number.isInteger(s.sec) ? s.sec : null, // place saved by the first version, read once and replaced by `page`
     at: /^\d+-\d+$/.test(s.at) ? s.at : null, // paragraph reached, as section-block
     done: map(s.done), ans: map(s.ans), saved: map(s.saved), cards: map(s.cards),
+    written: Object.fromEntries(Object.entries(map(s.written)).filter(([, x]) => typeof x === 'string')), // answers on the dotted lines
   };
 };
 

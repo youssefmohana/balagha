@@ -31,7 +31,8 @@ Pick a book on the home page, and its cover opens. Each keeps its own reading pl
 | السور | All 114 surahs, shaded by how often the book cites them |
 | الشواهد | Every passage, searchable and filterable by topic. Modern spelling without diacritics finds Uthmani text |
 | التدرّب | Flashcards with spaced repetition, and the book's exercises |
-| دفتري | Saved verses with the reader's notes, downloadable as a text file |
+| تدريبات الكتاب | The dotted answer lines in the book are fields to write in. Answers save themselves, and each question links to its text and to the section that explains the topic |
+| دفتري | Saved verses with the reader's notes, and answers to the book's questions, downloadable as a text file |
 | Everywhere | Search (`Ctrl+K` or `/`), recitation, copy with citation, share a verse, resume at the same paragraph, light and dark modes, help (`?`), links to any verse or page |
 | Any verse or hadith | Press its text to open it: the verse, the author's explanation, recitation, your note, other devices in the same ayah, exercises on it and similar verses |
 

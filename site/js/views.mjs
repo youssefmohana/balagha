@@ -1,6 +1,7 @@
 // One function per screen: takes the book and the reader's state, returns HTML.
 import { BOOK, BOOKS } from './books.mjs';
 import { ar, cardDeck, cardOptions, esc, findVerses, groupBy, nextCard, quote, tokens } from './lib.mjs';
+import { answers } from './exercises.mjs';
 import { get, pageOf } from './store.mjs';
 import { arch, card, flip, label, question, star, verse, verseTools } from './render.mjs';
 
@@ -9,6 +10,7 @@ const MAX_STAGE_LENGTH = 110;
 const isUnit = (s) => !/مراجع|المصادر/.test(s.t);
 const chapters = (sections) => Object.entries(groupBy(sections, (s) => s.ch));
 const count = (n, [one, two, few, many]) => (n === 1 ? one : n === 2 ? two : `${ar(n)} ${n % 100 >= 3 && n % 100 <= 10 ? few : many}`);
+const ANSWERED = ['إجابة عن تدريب واحد', 'إجابات عن تدريبين', 'تدريبات أجبت عنها', 'تدريبا أجبت عنه'];
 const VERSES = ['شاهد واحد', 'شاهدان', 'شواهد', 'شاهدا'];
 const QUESTIONS = ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالا'];
 
@@ -127,9 +129,10 @@ export const quiz = (book, chapter) => {
 
 export const saved = (book) => {
   const rows = Object.entries(get().saved).map(([i, x]) => ({ v: book.verses[i], note: x?.note ?? '' })).filter((x) => x.v?.tp);
-  return `<section class="wrap"><h1 tabindex="-1">دفتري</h1>${rows.length
-    ? `<p class="lead">${count(rows.length, VERSES)}. محفوظ في هذا المتصفح وحده.</p><div class="row"><button data-act="export">نزّل الدفتر ملفا نصيا</button></div>${rows.map(({ v, note }) => `${card(v)}<label class="note">ملاحظتك على ${esc(v.ref)}<textarea data-note="${v.i}" rows="3">${esc(note)}</textarea></label>`).join('')}`
-    : '<p class="empty">لم تحفظ شيئا بعد. اضغط «احفظ» تحت أي آية لتجمعها هنا وتكتب ملاحظتك عليها.</p><a class="go" href="#verses">تصفّح الشواهد</a>'}</section>`;
+  const mine = answers(book, get().written);
+  return `<section class="wrap"><h1 tabindex="-1">دفتري</h1>${rows.length || mine.length
+    ? `<p class="lead">${[rows.length && count(rows.length, VERSES), mine.length && count(mine.length, ANSWERED)].filter(Boolean).join('، و')}. محفوظ في هذا المتصفح وحده.</p><div class="row"><button data-act="export">نزّل الدفتر ملفا نصيا</button></div>${mine.length ? `<h2 class="part">إجاباتي على تدريبات الكتاب</h2>${mine.map((x) => `<article class="mine"><h3>${esc(x.prompt)}</h3><ol>${x.texts.map((t) => `<li>${esc(t)}</li>`).join('')}</ol><a href="#read/${x.s.i}/${x.k}">عدّلها في الكتاب، ص ${ar(x.page)}</a></article>`).join('')}` : ''}${mine.length && rows.length ? '<h2 class="part">شواهدي</h2>' : ''}${rows.map(({ v, note }) => `${card(v)}<label class="note">ملاحظتك على ${esc(v.ref)}<textarea data-note="${v.i}" rows="3">${esc(note)}</textarea></label>`).join('')}`
+    : '<p class="empty">لم تحفظ شيئا بعد. اضغط «احفظ» تحت أي آية لتجمعها هنا وتكتب ملاحظتك عليها. وما تكتبه في تدريبات الكتاب يظهر هنا أيضا.</p><a class="go" href="#verses">تصفّح الشواهد</a>'}</section>`;
 };
 
 export const hits = ({ sections, verses: found, passages }) => {

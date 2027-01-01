@@ -1,0 +1,1 @@
+{"name":"balagha-mcp","version":"1.0.0","type":"module","main":"server/index.js","private":true,"dependencies":{"@modelcontextprotocol/sdk":"1.32.3","zod":"^3.25.0"}}

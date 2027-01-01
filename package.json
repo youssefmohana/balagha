@@ -1,0 +1,9 @@
+{
+  "name": "balagha-mcp-http",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Serves the balagha dataset over MCP Streamable HTTP. No dependencies.",
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}

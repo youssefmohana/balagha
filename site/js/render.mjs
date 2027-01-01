@@ -40,26 +40,47 @@ export const question = (x, { verses }) => {
   return `<section class="qz" id="q${x.n}" tabindex="-1"><h3>${ar(x.n)}. ${esc(x.q.replace(/﴿\d+﴾/g, '').replace(/\s+/g, ' '))}</h3>${x.v.map((i) => `<p class="q">${verse(verses[i])}</p>`).join('')}<div class="op">${options}</div>${verdict}</section>`;
 };
 
-// One section of the book as sheets, one per printed page. `head` goes on the first sheet.
-const endSheet = (page) => `<p class="folio" aria-hidden="true"><span>${ar(page)}</span></p></section>`;
-export const sectionBody = (section, book, head = '') => {
+const star8 = '<svg class="crest" aria-hidden="true"><use href="#logo"/></svg>';
+const tiles = '<i class="tiles"></i>';
+const ARCH = 'M1 101V40C1 24 30 20 50 1C70 20 99 24 99 40V101Z';
+export const arch = `<div class="arch">${tiles}</div><svg class="rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${ARCH}"/></svg>`;
+
+const cover = () => `${tiles}${star8}<h1>دروس<br>في البلاغة القرآنية</h1><p>تأليف<br><b>د. حسام محمد أيوب</b></p><p>جامعة الشرقية، سلطنة عمان</p>`;
+const contents = ({ plates, sections }) => {
+  const row = (title, page) => `<li><a href="#page/${page}"><span>${esc(title)}</span><b>${ar(page)}</b></a></li>`;
+  const end = sections.at(-1);
+  return `<header class="unwan">${tiles}<h1>المحتويات</h1></header><ol class="contents">${row(sections[0].h, sections[0].pg)}${Object.entries(plates).map(([p, lines]) => row(lines.map((l) => l.replace(/:$/, '')).join(': '), p)).join('')}${row(end.h, end.pg)}</ol>`;
+};
+const plate = ([top, ...rest]) => `<div class="niche">${arch}<div class="plate"><p>${esc(top)}</p><h1>${esc(rest.join(' '))}</h1></div></div>`;
+
+const heading = (s, top) => (top
+  ? `<header class="unwan" id="h${s.i}">${tiles}${s.ch === s.h ? '' : `<p class="kick">${esc(s.ch)}</p>`}<h1>${esc(s.h)}</h1></header>`
+  : `<h2 class="mid" id="h${s.i}">${esc(s.h)}</h2>`);
+
+const pageBlocks = (items, book) => {
   const draw = run(book.verses);
-  let page = 0, listOpen = false, html = '';
-  section.p.forEach((block, k) => {
-    const [type, pg, runs] = block;
-    if (listOpen && (type !== 'li' || pg !== page)) { html += '</ul>'; listOpen = false; }
-    if (pg !== page) { html += `${page ? endSheet(page) : ''}<section class="page" id="pg${pg}" aria-label="صفحة ${ar(pg)}">${page ? '' : head}`; page = pg; }
-    if (type === 'quiz') { html += `<div id="b${k}">${runs.map((n) => question(book.quiz[n - 1], book)).join('')}</div>`; return; }
+  let listOpen = false, html = '';
+  items.forEach(({ s, k, block }, n) => {
+    const [type, , runs, cont] = block, id = `id="b${s.i}-${k}"${cont ? ' data-cont' : ''}`;
+    if (listOpen && type !== 'li') { html += '</ul>'; listOpen = false; }
+    if (k === 0) html += heading(s, n === 0);
+    if (k === s.hk) return;
+    if (type === 'quiz') { html += `<div ${id}>${runs.map((q) => question(book.quiz[q - 1], book)).join('')}</div>`; return; }
     const body = runs.map(draw).join('');
-    if (type === 'h') {
-      const text = runs.map((r) => (typeof r === 'string' ? r : r[0] ?? '')).join('');
-      if (!(k < 2 && text.includes(section.t.slice(0, 12)))) html += `<h3 id="b${k}">${esc(text)}</h3>`;
-    } else if (type === 'li') {
+    if (type === 'h') html += `<h3 ${id}>${body}</h3>`;
+    else if (type === 'li') {
       if (!listOpen) { html += '<ul>'; listOpen = true; }
-      const numbered = typeof runs[0] === 'string' && /^[٠-٩]/.test(runs[0]);
-      html += `<li id="b${k}"${numbered ? ' class="nb"' : ''}>${body}</li>`;
-    } else if (hasVerse(block)) html += `<div id="b${k}">${body}</div>`;
-    else html += `<p id="b${k}"${hasVerse(section.p[k - 1]) ? ' class="exp"' : ''}>${body}</p>`;
+      html += `<li ${id}${typeof runs[0] === 'string' && /^[٠-٩]/.test(runs[0]) ? ' class="nb"' : ''}>${body}</li>`;
+    } else if (hasVerse(block)) html += `<div ${id}>${body}</div>`;
+    else html += `<p ${id}${hasVerse(s.p[k - 1]) ? ' class="exp"' : ''}>${body}</p>`;
   });
-  return html + (listOpen ? '</ul>' : '') + endSheet(page);
+  return html + (listOpen ? '</ul>' : '');
+};
+
+// One printed page. Its number is the number on the page of the author's PDF.
+export const pageSheet = (book, page) => {
+  const items = book.pages[page];
+  const body = items.length ? pageBlocks(items, book) : page === 1 ? cover() : page === 2 ? contents(book)
+    : book.plates[page] ? plate(book.plates[page]) : '<p class="blank">هذه الصفحة فارغة في الكتاب المطبوع</p>';
+  return `<section class="page${page === 1 ? ' cover' : ''}" id="pg${page}" tabindex="-1" aria-label="صفحة ${ar(page)}">${body}<p class="folio" aria-hidden="true"><span>${ar(page)}</span></p></section>`;
 };

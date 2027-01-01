@@ -34,9 +34,14 @@ button[aria-pressed=true]{background:var(--soft);border-color:var(--tur)}
 .hero>.tiles{opacity:.13;mask:linear-gradient(to left,#0000 5%,#000),var(--tile) center/96px;mask-composite:intersect}
 .basmala{font-size:clamp(22px,2.3vw,30px);line-height:2;margin-bottom:12px;color:var(--goldink)}
 .hero .niche{align-self:end;padding:clamp(120px,15vw,190px) clamp(26px,5vw,76px) 46px;color:#fff;--herosoft:#dbe4ff;--dots:#ffffff80;--red:#ff9a7d;--ink:#fff}
-.arch,.rim{position:absolute;inset:0;width:100%;height:100%}.arch{background:var(--cob);mask:var(--arch) center/100% 100% no-repeat}.arch .tiles{opacity:.13}.flash .tiles{opacity:.11}
+.arch,.rim{position:absolute;inset:0;width:100%;height:100%}.arch{mask:var(--arch) center/100% 100% no-repeat}.arch::before{content:"";position:absolute;inset:0;background:var(--cob)}.arch .tiles{opacity:.13}.flash .tiles{opacity:.11}
 .rim{overflow:visible;pointer-events:none}.rim path{fill:none;stroke:var(--gold);stroke-width:5px;vector-effect:non-scaling-stroke}
-.stage{position:relative}
+.stage,.plate{position:relative}.niche{position:relative}
+.page:focus{outline:none}.page.cover{justify-content:center;align-items:center;text-align:center;gap:34px;background:#17348f;color:#fff;--gold:#d9b35c;--goldink:#ecd08a;--red:#ff8a6b}.cover .tiles{opacity:.2}.cover>*{position:relative}.cover>.tiles{position:absolute}.cover .crest{width:120px;height:120px}#txt .cover h1{font-size:clamp(34px,6vw,58px);line-height:1.5}#txt .cover p{font-family:var(--ui);font-size:18px;line-height:2;margin:0}#txt .cover .folio{margin-top:auto}
+.page .niche{flex:1;display:grid;place-items:center;margin:14px 6px;min-height:480px;color:#fff;text-align:center;overflow:hidden}.plate{padding:150px 30px 60px}#txt .plate p{font:600 20px var(--ui);color:#ecd08a;margin-bottom:14px}#txt .plate h1{line-height:1.6}
+.contents{list-style:none;margin:0;padding:0;font:17px/1.7 var(--ui)}.contents a{display:flex;justify-content:space-between;gap:20px;padding:13px 6px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}.contents a:hover{color:var(--link)}.contents b{color:var(--goldink)}
+#txt .blank{margin:auto;color:var(--mut);font-size:16px}#txt .mid{font:700 1.35em/1.6 var(--ui);color:var(--link);margin:34px 0 10px;padding-top:22px;border-top:2px solid var(--gold)}
+#along{position:absolute;inset:auto 14px 2px;height:3px;border-radius:3px;background:var(--line);overflow:hidden}#along i{display:block;height:100%;background:var(--gold)}
 .unwan{position:relative;overflow:hidden;margin:4px 0 26px;padding:20px 18px;text-align:center;background:var(--soft);border:2px solid var(--gold);border-radius:12px}.unwan>:not(.tiles){position:relative}.unwan .tiles{opacity:.16;mask-size:64px}
 .wrap>h1::after{content:"";display:block;width:96px;height:24px;margin-top:8px;background:var(--gold);mask:var(--tile) 0 0/24px}
 .hero{position:relative;overflow:hidden;background:var(--hero);color:var(--heroink);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:32px clamp(24px,5vw,80px);align-items:center;padding:0 max(16px,4vw);min-height:min(640px,80vh)}
@@ -109,6 +114,8 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0b1
 }
 @media(min-width:700px){.op.two{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media print{#top,#nav,#side,#foot,.bar,.row,.turn{display:none!important}.page[hidden]{display:flex!important}.reader{display:block}.page{box-shadow:none;break-after:page}}
+@media print{#top,#nav,#side,#foot,.bar,.row,.turn{display:none!important}.reader{display:block}.page{box-shadow:none;break-after:page}}
 /* shortcut: browsers without light-dark() (before Safari 17.5) get the light theme only */
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#141a33;--soft:#e6f4f6;--line:#c4d8e0;--cob:#17348f;--link:#17348f;--tur:#08707b;--red:#c62f1a;--mut:#4d5878;--ok:#d6f0e8;--no:#fde3dc;--top:#fff;--topink:#17348f;--hero:#fff;--heroink:#141a33;--herosoft:#4d5878;--dots:#17348f80;--gold:#b98a2c;--goldink:#835c10}.reader{background:#dfe8ec}.page{background:#fff}.hero .go{background:#17348f;color:#fff}.l1{background:#d3ecf0}.l2{background:#8fd0d8}.l4{background:#17348f}#theme{display:none}}
+
+#txt [data-cont]{text-indent:0}#txt li[data-cont]{list-style:none}#txt li[data-cont]::before{content:none}

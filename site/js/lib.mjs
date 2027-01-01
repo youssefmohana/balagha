@@ -66,9 +66,11 @@ export const shuffle = (list, random) =>
   list.map((x) => [random(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
 // A topic that is a whole chapter (parables, stories) would give its own answer away.
-export const pageTarget = (sections, page) => {
-  const section = sections.find((s) => s.p.some((b) => b[1] >= page)) ?? sections.at(-1);
-  return { i: section.i, page: section.p.find((b) => b[1] >= page)?.[1] };
+// Every printed page with its blocks, in book order. Pages with none are title pages or blank.
+export const layout = ({ sections, last }) => {
+  const pages = Array.from({ length: last + 1 }, () => []);
+  for (const s of sections) s.p.forEach((block, k) => pages[block[1]].push({ s, k, block }));
+  return pages;
 };
 export const cardDeck = (verses) => verses.filter((v) => !v.tp.endsWith('القرآنية') || v.tp === 'الفاصلة القرآنية');
 export const cardOptions = (verse, verses, random) => {

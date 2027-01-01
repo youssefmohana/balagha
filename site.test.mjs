@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as lib from './site/js/lib.mjs';
-import { sectionBody } from './site/js/render.mjs';
+import { pageSheet } from './site/js/render.mjs';
 import { clean } from './site/js/store.mjs';
 
 const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -68,7 +68,8 @@ test('damaged saved state falls back to defaults instead of breaking the page', 
     assert.equal(s.fs, 19); assert.deepEqual(s.ans, {}); assert.deepEqual(s.saved, {});
   }
   assert.equal(clean({ fs: 22, sec: 3 }).sec, 3);
-  assert.equal(clean({ at: 7 }).at, 7); assert.equal(clean({ at: 'x' }).at, null);
+  assert.equal(clean({ at: '6-12' }).at, '6-12'); assert.equal(clean({ at: 7 }).at, null);
+  assert.equal(clean({ page: 9 }).page, 9);
 });
 test('offline cache list names only files that exist', () => {
   const sw = readFileSync(new URL('./site/sw.js', import.meta.url), 'utf8');
@@ -76,19 +77,33 @@ test('offline cache list names only files that exist', () => {
   assert.ok(files.length > 10);
   for (const f of files) assert.ok(existsSync(new URL(`./site/${f === './' ? 'index.html' : f}`, import.meta.url)), f);
 });
-test('every printed page number leads to a page that exists', () => {
-  const last = book.sections.at(-1).p.at(-1)[1];
-  for (let p = 3; p <= last; p++) {
-    const { i, page } = lib.pageTarget(book.sections, p);
-    assert.ok(page >= p && page <= p + 2, `page ${p} -> ${page}`);
-    assert.ok(book.sections[i].p.some((b) => b[1] === page));
+const printed = new Map(json('./balagha-data.json').pages.map((p) => [p.page, p.text]));
+const laid = { ...book, pages: lib.layout(book) };
+const letters = (s) => lib.norm(s).replaceAll(' ', '');
+test('the book is pages 1 to 170, each with its own number and well-formed', () => {
+  assert.equal(book.last, 170);
+  for (let p = 1; p <= book.last; p++) {
+    const html = pageSheet(laid, p), count = (re) => (html.match(re) ?? []).length;
+    assert.ok(html.includes(`id="pg${p}"`) && html.includes(`<span>${lib.ar(p)}</span></p></section>`), `page ${p}`);
+    for (const tag of ['section', 'ul', 'div', 'header']) assert.equal(count(new RegExp(`<${tag}[ >]`, 'g')), count(new RegExp(`</${tag}>`, 'g')), `page ${p}: ${tag}`);
+    assert.equal(new Set(html.match(/ id="[^"]+"/g)).size, count(/ id="/g), `page ${p}: repeated id`);
+    if (p === 2 || p === 15) assert.match(html, /class="(blank|contents)"/);
   }
 });
-test('each section is drawn as whole sheets, one per printed page', () => {
-  for (const s of book.sections) {
-    const html = sectionBody(s, book, '<h1></h1>'), count = (re) => (html.match(re) ?? []).length;
-    const pages = new Set(s.p.map((b) => b[1])).size;
-    assert.equal(count(/class="page"/g), pages); assert.equal(count(/class="folio"/g), pages); assert.equal(count(/<h1>/g), 1);
-    for (const tag of ['section', 'ul', 'div']) assert.equal(count(new RegExp(`<${tag}[ >]`, 'g')), count(new RegExp(`</${tag}>`, 'g')), `${s.t}: ${tag}`);
-  }
+const blockWords = ({ s, k, block }) => (k === 0 ? `${s.h} ` : '') + (k === s.hk ? '' : block[2].map((r) => (r.v == null ? (typeof r === 'string' ? r : Array.isArray(r) ? r.join('') : r.q) : `${lib.plain(book.verses[r.v].m)} ${book.verses[r.v].ref}`)).join(''));
+const sitePage = (p) => letters(laid.pages[p].filter((x) => x.block[0] !== 'quiz').map(blockWords).join(' '));
+test('no word of the book is lost, added or out of order', () => {
+  const plain = (p) => p > 2 && laid.pages[p].every((x) => x.block[0] !== 'quiz');
+  const all = Array.from({ length: book.last }, (_, i) => i + 1).filter(plain);
+  const site = all.map((p) => (laid.pages[p].length ? sitePage(p) : letters((book.plates[p] ?? []).join(' ')))).join('');
+  // the extraction glued the heading of page 141 to the end of page 140
+  const source = all.filter((p) => printed.has(p)).map((p) => letters(printed.get(p).replace(p === 140 ? /\s*تدريبات\s*$/ : /$^/, ''))).join('');
+  assert.equal(site, source);
+});
+test('pages that begin inside a paragraph begin with the words printed there', () => {
+  const opening = { 5: 'من كتب البلاغة التعليمية', 20: 'عظيم', 26: 'أنفسهم من موالاتهم', 50: 'التواب لعباده', 52: 'من القرآن', 55: 'لو يطيعكم', 58: 'دينكم', 62: 'في البشر', 64: 'عطف بيان', 71: 'الملائكة', 78: 'صاغرين', 100: 'وكقوله', 116: 'فترة من الزمن', 135: 'سماع تدبر', 139: 'النوع الثالث', 140: 'صح استعمالها', 146: 'للبطل الجوال', 150: 'يفتنوهم', 152: 'قال تعالى ولقد جاءكم موسى', 160: 'الذين ضلوا', 166: 'المصادر والمراجع' };
+  for (const [p, words] of Object.entries(opening)) assert.ok(sitePage(p).startsWith(letters(words)), `page ${p}`);
+});
+test('each exercise is on the printed page where it starts', () => {
+  for (const q of quiz) assert.ok(laid.pages[q.page].some(({ block }) => block[0] === 'quiz' && block[2].includes(q.id)), `question ${q.id}`);
 });

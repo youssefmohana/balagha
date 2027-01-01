@@ -1,11 +1,10 @@
 // Turns a sheet on its right edge, as an Arabic book opens. `change` swaps the sheet that is showing.
+import { still } from './motion.mjs';
+
 const FLAT = 'perspective(2200px) rotateY(0deg)', EDGE = 'perspective(2200px) rotateY(90deg)';
 const MS = 560;
 
-export const currentSheet = () => document.querySelector('#txt .page:not([hidden]):not(.leaf)');
-export const showSheet = (sheet) => {
-  document.querySelectorAll('#txt .page').forEach((p) => { p.hidden = p !== sheet; });
-};
+export const currentSheet = () => document.querySelector('#book .page:not(.leaf)');
 
 export const turnSheet = (step, change) => {
   document.querySelector('.leaf')?.remove(); // a fast reader turned again before the last leaf landed
@@ -13,7 +12,7 @@ export const turnSheet = (step, change) => {
   change();
   const sheet = currentSheet();
   sheet.scrollIntoView({ block: 'start' });
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (still()) return;
   leaf.classList.add('leaf'); leaf.inert = true;
   for (const e of [leaf, ...leaf.querySelectorAll('[id]')]) e.removeAttribute('id');
   Object.assign(leaf.style, { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` });

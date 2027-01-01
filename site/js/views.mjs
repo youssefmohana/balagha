@@ -1,7 +1,7 @@
 // One function per screen: takes the book and the reader's state, returns HTML.
 import { ar, cardDeck, cardOptions, esc, findVerses, groupBy, nextCard, tokens } from './lib.mjs';
 import { get } from './store.mjs';
-import { card, label, question, sectionBody, star, verse, verseTools } from './render.mjs';
+import { arch, card, label, question, star, verse, verseTools } from './render.mjs';
 
 const PAGE = 20;
 const MAX_STAGE_LENGTH = 110;
@@ -20,7 +20,7 @@ export const stage = (v) => `<p class="ask" id="ask">أي كلمة هي موضع
 export const stageAnswer = (v) => `<strong>${esc(label(v))}</strong> <a href="#v/${v.i}">اقرأ الشرح</a>`;
 
 export const home = (book, staged) => {
-  const { done, sec, at } = get(), units = book.sections.filter(isUnit);
+  const { done, page, at } = get(), units = book.sections.filter(isUnit);
   const finished = units.filter((s) => done[s.i]).length;
   const detail = (s) => {
     const verses = s.p.reduce((n, b) => n + (b[0] === 'quiz' ? 0 : b[2].filter((r) => r.v != null).length), 0);
@@ -29,22 +29,19 @@ export const home = (book, staged) => {
   };
   return `<section class="hero"><i class="tiles"></i>
     <div class="intro"><p class="q basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><h1 tabindex="-1">دروس في البلاغة القرآنية</h1><p>تأليف د. حسام محمد أيوب<br>جامعة الشرقية، سلطنة عمان</p>
-    <a class="go" href="#read/${sec ?? 0}${at == null ? '' : `/${at}`}">${sec == null ? 'ابدأ القراءة' : `تابع: ${esc(book.sections[sec]?.t ?? '')}`}</a></div>
-    <div class="niche"><div class="arch"><i class="tiles"></i></div><svg class="rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 101V40C1 24 30 20 50 1C70 20 99 24 99 40V101Z"/></svg><div class="stage" id="stage">${stage(staged)}</div></div></section>
+    <a class="go" href="#page/${page ?? 1}${at ? `/${at}` : ''}">${page == null ? 'افتح الكتاب' : `تابع من صفحة ${ar(page)}`}</a></div>
+    <div class="niche">${arch}<div class="stage" id="stage">${stage(staged)}</div></div></section>
   <div class="band"><i class="tiles"></i></div>
   <section class="wrap toc"><div class="head"><h2>محتويات الكتاب</h2><p>${finished ? `أتممت ${ar(finished)} من ${ar(units.length)} قسما` : 'تظهر نجمة حمراء بجوار كل قسم تُتمّه'}</p></div>
   ${chapters(book.sections).map(([ch, list]) => `<div class="chap"><h3>${esc(ch)}</h3><ul>${list.map((s) => `<li><a href="#read/${s.i}" class="${done[s.i] ? 'done' : ''}">${star}<span>${esc(s.t)}${done[s.i] ? '<i class="sr"> (أتممته)</i>' : ''}</span><small>${detail(s)}</small></a></li>`).join('')}</ul></div>`).join('')}</section>`;
 };
 
-export const read = (book, section) => {
-  const { done } = get();
-  return `<div class="reader"><aside id="side"><details id="tocbox"><summary>فهرس الكتاب</summary><nav aria-label="فهرس الكتاب">${chapters(book.sections).map(([ch, list]) => `<h4>${esc(ch)}</h4>${list.map((s) => `<a href="#read/${s.i}" class="${done[s.i] ? 'done' : ''}"${s.i === section.i ? ' aria-current="page"' : ''}>${star}${esc(s.t)}</a>`).join('')}`).join('')}</nav></details></aside>
+export const read = (book) => `<div class="reader"><aside id="side"><details id="tocbox"><summary>فهرس الكتاب</summary><nav aria-label="فهرس الكتاب">${chapters(book.sections).map(([ch, list]) => `<h4>${esc(ch)}</h4>${list.map((s) => `<a href="#read/${s.i}" data-sec="${s.i}">${star}${esc(s.t)}</a>`).join('')}`).join('')}</nav></details></aside>
   <article id="txt"><div class="bar"><button data-act="font" data-d="-1" aria-label="تصغير الخط">أ−</button><button data-act="font" data-d="1" aria-label="تكبير الخط">أ+</button>
     <label><input type="checkbox" id="study"> إخفاء الشرح للمذاكرة</label>
     <form id="jump"><label for="pgno">صفحة</label><input id="pgno" inputmode="numeric" maxlength="3" autocomplete="off"><button>انتقل</button></form></div>
-  ${sectionBody(section, book, `<header class="unwan"><i class="tiles"></i><p class="kick">${esc(section.ch)}</p><h1 tabindex="-1">${esc(section.t)}</h1></header>`)}
-  <nav class="turn" aria-label="تقليب الصفحات"><button data-act="turn" data-d="-1"></button><span id="count" role="status"></span><button class="go" data-act="turn" data-d="1"></button></nav></article></div>`;
-};
+  <div id="book"></div>
+  <nav class="turn" aria-label="تقليب الصفحات"><button data-act="turn" data-d="-1">الصفحة السابقة</button><span id="count" role="status"></span><button class="go" data-act="turn" data-d="1">الصفحة التالية</button><div id="along"><i></i></div></nav></article></div>`;
 
 export const surahs = (book) => {
   const by = groupBy(book.verses.filter((v) => v.tp), (v) => v.s);
@@ -52,7 +49,7 @@ export const surahs = (book) => {
   return `<section class="wrap"><h1 tabindex="-1">السور في الكتاب</h1><p class="lead">استشهد المؤلف بآيات من ${ar(Object.keys(by).length)} سورة. كلما زادت الشواهد اشتد اللون.</p>
   <div class="atlas">${book.surahs.map((name, i) => {
     const n = by[i + 1]?.length ?? 0;
-    return n ? `<a href="#surah/${i + 1}" class="l${level(n)}"><b>${esc(name)}</b><span>${count(n, VERSES)}</span></a>` : `<span class="l0"><b>${esc(name)}</b></span>`;
+    return n ? `<a href="#surah/${i + 1}" class="l${level(n)}" style="--i:${i}"><b>${esc(name)}</b><span>${count(n, VERSES)}</span></a>` : `<span class="l0" style="--i:${i}"><b>${esc(name)}</b></span>`;
   }).join('')}</div></section>`;
 };
 export const surah = (book, number) => {

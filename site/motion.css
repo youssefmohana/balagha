@@ -1,0 +1,25 @@
+.spark{position:fixed;z-index:40;width:20px;height:20px;color:var(--gold);pointer-events:none}.spark.red{color:var(--red)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}}
+  @keyframes draw{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+  @keyframes up{from{transform:translateY(100%)}}
+  @keyframes glide{from{transform:translateX(-240px)}}
+  @keyframes pop{40%{transform:scale(1.22)}}
+  @keyframes tile{from{opacity:0;transform:scale(.6) rotate(-6deg)}}
+  @keyframes flip{from{opacity:0;transform:perspective(1400px) rotateY(-80deg)}}
+  @keyframes shake{25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+  .enter .intro>*,.enter .stage{animation:rise .7s cubic-bezier(.2,.7,.3,1) backwards}
+  .enter .intro>:nth-child(2){animation-delay:.12s}.enter .intro>:nth-child(3){animation-delay:.22s}.enter .intro>:nth-child(4){animation-delay:.32s}.enter .stage{animation-delay:.75s}
+  .enter .rim{animation:draw 1.5s ease-in-out backwards}.enter .arch::before{animation:up 1s cubic-bezier(.2,.7,.3,1) backwards}
+  .enter .band{overflow:clip}.enter .band .tiles{inset-inline:-240px;animation:glide 1.8s cubic-bezier(.2,.7,.3,1)}
+  .enter .wrap>h1,.enter .wrap>.lead,.enter .card,.enter .chap{animation:rise .55s ease-out backwards}
+  .enter .card:nth-of-type(2),.enter .chap:nth-of-type(3){animation-delay:.1s}.enter .card:nth-of-type(3),.enter .chap:nth-of-type(4){animation-delay:.2s}
+  .enter .atlas>*{animation:tile .5s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i)*9ms)}
+  .enter .flash{animation:flip .6s cubic-bezier(.2,.7,.3,1) backwards}.enter .op.two button{animation:rise .4s ease-out .25s backwards}
+  .w{display:inline-block;transition:transform .2s}.w:not(:disabled):hover{transform:translateY(-4px)}.w.hit{animation:pop .5s}.w.miss{animation:shake .3s}
+  .yes{animation:pop .4s;--s:1.03}.op .yes{animation:none;transition:background .4s}.op .no{animation:shake .3s}
+  .atlas a,.go,.chap a .st{transition:transform .25s,background .25s}.atlas a:hover{transform:translateY(-4px)}.go:hover:not(:disabled){transform:translateY(-2px)}.chap a:hover .st{transform:rotate(90deg)}
+  .track i,#along i{transition:width .6s ease-out}
+  dialog[open]{animation:rise .3s ease-out}
+}

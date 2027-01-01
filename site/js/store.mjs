@@ -8,8 +8,9 @@ export const clean = (raw) => {
   return {
     fs: Number.isFinite(s.fs) ? Math.min(FONT.max, Math.max(FONT.min, s.fs)) : FONT.initial,
     theme: ['light', 'dark'].includes(s.theme) ? s.theme : null,
-    sec: Number.isInteger(s.sec) ? s.sec : null,
-    at: Number.isInteger(s.at) ? s.at : null, // paragraph reached in that section
+    page: Number.isInteger(s.page) ? s.page : null,
+    sec: Number.isInteger(s.sec) ? s.sec : null, // place saved by the first version, read once and replaced by `page`
+    at: /^\d+-\d+$/.test(s.at) ? s.at : null, // paragraph reached, as section-block
     done: map(s.done), ans: map(s.ans), saved: map(s.saved), cards: map(s.cards),
   };
 };

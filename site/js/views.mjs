@@ -46,12 +46,13 @@ export const home = (book, staged) => {
 };
 
 export const read = (book) => `<div class="reader"><aside id="side"><details id="tocbox"><summary>فهرس الكتاب</summary><nav aria-label="فهرس الكتاب">${chapters(book.sections).map(([ch, list]) => `<h4>${esc(ch)}</h4>${list.map((s) => `<a href="#read/${s.i}" data-sec="${s.i}">${star}${esc(s.t)}</a>`).join('')}`).join('')}</nav></details></aside>
-  <article id="txt"><div class="bar"><button data-act="font" data-d="-1" aria-label="تصغير الخط">أ−</button><button data-act="font" data-d="1" aria-label="تكبير الخط">أ+</button>
-    <label><input type="checkbox" id="study"> إخفاء الشرح للمذاكرة</label>
-    <form id="jump"><label for="pgno">صفحة</label><input id="pgno" inputmode="numeric" maxlength="3" autocomplete="off"><button>انتقل</button></form></div>
+  <article id="txt"><div class="bar rbar"><button data-act="font" data-d="-1" aria-label="تصغير الخط">أ−</button><button data-act="font" data-d="1" aria-label="تكبير الخط">أ+</button>
+    <label class="tool" title="إخفاء الشرح للمذاكرة"><input type="checkbox" id="study"><svg aria-hidden="true"><use href="#eye"/></svg><span>إخفاء الشرح</span></label>
+    <button id="focus" class="tool" data-act="focus" aria-pressed="false" title="وضع القراءة"><svg aria-hidden="true"><use href="#openbook"/></svg><span>وضع القراءة</span></button>
+    <form id="jump"><label for="pgno">صفحة</label><input id="pgno" aria-label="رقم الصفحة" inputmode="numeric" maxlength="3" autocomplete="off"><span>من ${ar(book.last)}</span><button>انتقل</button></form><div id="along"><i></i></div></div>
+  <nav class="turn" aria-label="تقليب الصفحات">${flip('turn', -1, 'السابقة')}${flip('turn', 1, 'التالية')}<span id="count" class="sr" role="status"></span></nav>
   <div id="book"></div>
-  <p class="flipnote"><span class="touch">اسحب الصفحة يمينا للتالية، ويسارا للسابقة</span><span class="keys"><kbd>←</kbd> الصفحة التالية، <kbd>→</kbd> السابقة</span></p>
-  <nav class="turn turnbar" aria-label="تقليب الصفحات">${flip('turn', -1, '<i>الصفحة </i>السابقة')}<span id="count" role="status"></span>${flip('turn', 1, '<i>الصفحة </i>التالية')}<div id="along"><i></i></div></nav></article></div>`;
+  <p class="flipnote"><span class="touch">اضغط السهمين، أو اسحب الصفحة يمينا للتالية ويسارا للسابقة</span><span class="keys"><kbd>←</kbd> الصفحة التالية، <kbd>→</kbd> السابقة، <kbd>F</kbd> وضع القراءة</span></p></article></div>`;
 
 export const surahs = (book) => {
   const by = groupBy(book.verses.filter((v) => v.tp && v.s), (v) => v.s);
@@ -86,7 +87,7 @@ export const ayah = (book, v) => {
   const also = cited.filter(here), alike = cited.filter((x) => x.tp === v.tp && !here(x));
   const similar = [...alike.filter((x) => x.dv === v.dv), ...alike.filter((x) => x.dv !== v.dv)].slice(0, SIMILAR);
   const asked = book.quiz.filter((x) => x.src === v.i || x.v.some((i) => here(book.verses[i])));
-  const words = tokens(v.m).map((t, n) => `<span class="wd" style="--n:${Math.min(n, 40)}">${t.hit ? `<mark>${esc(t.text)}</mark>` : esc(t.text)}</span>`).join(' ');
+  const words = tokens(v.m).map((t, n) => `<span class="wd" style="--n:${Math.min(n, 20)}">${t.hit ? `<mark>${esc(t.text)}</mark>` : esc(t.text)}</span>`).join(' ');
   return `<div class="ayah-top"><button data-act="close">إغلاق</button><span>${ar(book.cited.indexOf(v) + 1)} من ${ar(book.cited.length)}</span></div>
   <div class="ayah-body"><header class="ayah-head"><i class="tiles"></i><h2 id="ayaht" tabindex="-1">${v.s ? 'سورة ' : ''}${esc(v.ref)}</h2><p class="q${v.m.length > 260 ? ' long' : ''}${v.s ? '' : ' had'}">${quote(v, words)}</p></header>
   <div class="row tools2">${verseTools(v)}<button data-act="inbook" data-i="${v.i}">${v.s ? 'موضعها' : 'موضعه'} في الكتاب، ص ${ar(v.pg)}</button></div>
@@ -121,7 +122,7 @@ export const quiz = (book, chapter) => {
   <p class="lead">${done.length ? `${ar(right)} صحيحة من ${ar(done.length)}، والمجموع ${ar(rows.length)}.` : `${count(rows.length, QUESTIONS)} من تدريبات المؤلف.`} لا يتضمن الكتاب مفتاح إجابات، فالإجابات هنا مستخرجة من شرحه مع رقم الصفحة.</p>
   <div class="track"><i style="width:${(done.length / rows.length) * 100}%"></i></div>
   <div class="bar"><select id="qc" aria-label="الفصل"><option value="">كل الفصول</option>${[...new Set(book.quiz.map((x) => x.ch))].map((c) => `<option${c === chapter ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select><button data-act="retry">أعد المحاولة</button></div>
-  ${rows.map((x) => question(x, book)).join('')}</section>`;
+  ${rows.map((x) => question(x, book, 'h2')).join('')}</section>`;
 };
 
 export const saved = (book) => {

@@ -23,7 +23,7 @@ export const verseTools = (v) => {
 
 export const card = (v, { inBook = true } = {}) => `<article class="card" id="v${v.i}">
   <p class="q">${openable(v)}</p>
-  <div><h3>${esc(label(v))}</h3><p class="src">${esc(v.ref)}، ص ${ar(v.pg)}</p>
+  <div><h2>${esc(label(v))}</h2><p class="src">${esc(v.ref)}، ص ${ar(v.pg)}</p>
   <p class="ex">${esc(v.ex)}</p>
   <div class="row">${verseTools(v)}${inBook ? `<button data-act="inbook" data-i="${v.i}">${v.s ? 'موضعها' : 'موضعه'} في الكتاب</button>` : ''}</div></div></article>`;
 
@@ -40,14 +40,14 @@ const run = (verses, seen = new Set()) => (r) => {
 };
 const hasVerse = (block) => Boolean(block) && block[0] !== 'quiz' && block[2].some((r) => r.v != null);
 
-export const question = (x, { verses }) => {
+export const question = (x, { verses }, tag = 'h3') => {
   const given = get().ans[x.n], done = given != null;
   const options = x.o.map((o, i) => {
     const mark = !done ? '' : i === x.a ? 'yes' : i === given ? 'no' : '';
     return `<button data-act="answer" data-n="${x.n}" data-o="${i}" class="${mark}"${done ? ' disabled' : ''}>${esc(o)}</button>`;
   }).join('');
   const verdict = done ? `<p class="fb" role="status">${given === x.a ? 'إجابة صحيحة.' : `الإجابة الصحيحة: ${esc(x.o[x.a])}.`} <a href="${x.src != null ? `#v/${x.src}` : `#page/${x.sp}`}">راجع الشرح، ص ${ar(x.sp)}</a></p>` : '';
-  return `<section class="qz" id="q${x.n}" tabindex="-1"><h3>${ar(x.n)}. ${esc(x.q.replace(/﴿\d+﴾/g, '').replace(/\s+/g, ' '))}</h3>${x.v.map((i) => `<p class="q">${verse(verses[i])}</p>`).join('')}<div class="op">${options}</div>${verdict}</section>`;
+  return `<section class="qz" id="q${x.n}" tabindex="-1"><${tag}>${ar(x.n)}. ${esc(x.q.replace(/﴿\d+﴾/g, '').replace(/\s+/g, ' '))}</${tag}>${x.v.map((i) => `<p class="q">${verse(verses[i])}</p>`).join('')}<div class="op">${options}</div>${verdict}</section>`;
 };
 
 const star8 = '<svg class="crest" aria-hidden="true"><use href="#logo"/></svg>';
@@ -91,7 +91,8 @@ const pageBlocks = (items, book) => {
 // One printed page. Its number is the number on the page of the author's PDF.
 export const pageSheet = (book, page) => {
   const items = book.pages[page];
-  const body = items.length ? pageBlocks(items, book) : page === 1 ? cover() : page === 2 ? contents(book)
+  // h3 follows the page's h1 directly, so screen readers are told it is the second level
+  const body = items.length ? pageBlocks(items, book).replaceAll('<h3', '<h3 aria-level="2"') : page === 1 ? cover() : page === 2 ? contents(book)
     : book.plates[page] ? plate(book.plates[page]) : '<p class="blank">هذه الصفحة فارغة في الكتاب المطبوع</p>';
-  return `<section class="page${page === 1 ? ' cover' : ''}" id="pg${page}" tabindex="-1" aria-label="صفحة ${ar(page)}">${body}<p class="folio" aria-hidden="true"><span>${ar(page)}</span></p></section>`;
+  return `<section class="page${page === 1 ? ' cover' : ''}" id="pg${page}" tabindex="-1" aria-label="صفحة ${ar(page)}">${body.includes('<h1') ? '' : `<h1 class="sr">صفحة ${ar(page)}</h1>`}${body}<p class="folio" aria-hidden="true"><span>${ar(page)}</span></p></section>`;
 };

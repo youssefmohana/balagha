@@ -1,6 +1,7 @@
 <p align="center"><img src="site/icons/logo.svg" width="128" alt="Logo: the letter ba drawn as an open book, its dot an eight-pointed star"></p>
 <h1 align="center">فصول في البلاغة القرآنية · بلاغة القرآن والحديث</h1>
 <p align="center">النسخة التفاعلية من كتابي د. حسام محمد أيوب، جامعة الشرقية، سلطنة عمان</p>
+<p align="center"><b><a href="https://youssefmohana.github.io/balagha/">اقرأ الكتابين الآن · Read the books online</a></b></p>
 
 The interactive edition of two books by Dr. Hussam Muhammad Ayyub:
 
@@ -10,7 +11,7 @@ The interactive edition of two books by Dr. Hussam Muhammad Ayyub:
 | Pages | 170 | 112 |
 | Passages | 219 from the Quran | 289 from the Quran, 45 hadiths, letters, supplications and sermons |
 | Exercises | 46 | 140 |
-| On the site | the home page | `?book=2` |
+| Read it | [Open book 1](https://youssefmohana.github.io/balagha/#page/1) | [Open book 2](https://youssefmohana.github.io/balagha/?book=2#page/1) |
 | Data | `balagha-data.json` | `balagha-data-2.json` |
 
 The repository has two parts:
@@ -24,7 +25,8 @@ Pick a book on the home page, and its cover opens. Each keeps its own reading pl
 
 | Feature | What it does |
 |---|---|
-| القراءة | Every page of the author's book, each once and in order with its printed number, one at a time with a page-turning animation (swipe, touchpad or arrow keys), jump to page, font size, and a study mode that hides the explanations |
+| القراءة | Every page of the author's book, each once and in order with its printed number, one at a time with a page-turning animation. Jump to page, font size, and a study mode that hides the explanations |
+| وضع القراءة | Reading mode: only the page, on warm paper (dark in dark mode), in full screen where the browser allows it |
 | موضع الشاهد | Find the word that carries the rhetorical device in a verse |
 | السور | All 114 surahs, shaded by how often the book cites them |
 | الشواهد | Every passage, searchable and filterable by topic. Modern spelling without diacritics finds Uthmani text |
@@ -32,6 +34,20 @@ Pick a book on the home page, and its cover opens. Each keeps its own reading pl
 | دفتري | Saved verses with the reader's notes, downloadable as a text file |
 | Everywhere | Search (`Ctrl+K` or `/`), recitation, copy with citation, share a verse, resume at the same paragraph, light and dark modes, help (`?`), links to any verse or page |
 | Any verse or hadith | Press its text to open it: the verse, the author's explanation, recitation, your note, other devices in the same ayah, exercises on it and similar verses |
+
+### Reading controls
+
+The books open from the right, so the next page is on the left.
+
+| To | Button | Keyboard | Touch |
+|---|---|---|---|
+| Next page | left of the page (التالية) | `←` | swipe right |
+| Previous page | right of the page (السابقة) | `→` | swipe left |
+| Start or leave reading mode | وضع القراءة | `F`, and `Esc` to leave | tap the open-book button |
+| Search | بحث | `Ctrl+K` or `/` | tap بحث |
+| Help | مساعدة | `?` | tap `؟` |
+
+On a phone the page buttons sit in the lower corners. They hide while you scroll down and return when you scroll up.
 
 Bookmarks, notes and progress stay in the reader's browser. Nothing is collected. Playing a recitation loads audio from everyayah.com.
 

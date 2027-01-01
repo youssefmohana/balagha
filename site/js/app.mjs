@@ -9,7 +9,7 @@ import * as views from './views.mjs';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main'), root = document.documentElement;
-const TITLE = BOOK.title, TOAST_MS = 2600, TYPING_MS = 150, OPEN_MS = 850, SWIPE = 60, PAUSE = 350;
+const TITLE = BOOK.title, TOAST_MS = 2600, TYPING_MS = 150, OPEN_MS = 850, READ_LINE = 140, SWIPE = 60, PAUSE = 350;
 let under = null, underTitle = ''; // address of the screen on which a verse is open
 let book, index, staged, current, chapter = '', shown = views.pageSize, study = false;
 
@@ -63,15 +63,15 @@ const markContents = (p) => {
 const drawPage = (p) => {
   $('book').innerHTML = pageSheet(book, p); mask();
   const [back, next] = $('txt').querySelectorAll('.turn button');
-  back.disabled = p === 1; next.querySelector('.txt').innerHTML = p === book.last ? 'أتممت الكتاب' : '<i>الصفحة </i>التالية';
-  $('count').innerHTML = `<b>${ar(p)}</b> <small>من ${ar(book.last)}</small>`; $('along').firstChild.style.width = `${(p / book.last) * 100}%`;
+  back.disabled = p === 1; next.querySelector('.txt').textContent = p === book.last ? 'الختام' : 'التالية';
+  $('count').textContent = `${ar(p)} من ${ar(book.last)}`; $('pgno').value = ar(p); $('along').firstChild.style.width = `${(p / book.last) * 100}%`;
   set({ page: p, at: null }); markContents(p);
   history.replaceState(null, '', `#page/${p}`); under = location.hash; // the address always names the page on screen
   document.title = `صفحة ${ar(p)} | ${TITLE}`;
 };
 const openPage = (wanted, target) => {
   const p = Number.isInteger(wanted) ? Math.min(book.last, Math.max(1, wanted)) : 1, before = $('book') && get().page;
-  if (!before) { main.innerHTML = views.read(book); $('study').checked = study; }
+  if (!before) { main.innerHTML = views.read(book); $('study').checked = study; showFocus(); }
   $('tocbox').open = matchMedia('(min-width:1000px)').matches;
   if (before && before !== p) turnSheet(p - before, () => drawPage(p)); else drawPage(p);
   if (before === p && !target) currentSheet().scrollIntoView({ block: 'start' });
@@ -88,6 +88,22 @@ const turn = (step) => {
   }
   if (to > book.last) { location.hash = 'home'; return; }
   stop(); turnSheet(step, () => drawPage(to));
+};
+// Reading mode: only the page, on warm paper, over the full screen where the browser allows it.
+let focused = false;
+const showFocus = () => {
+  root.classList.toggle('focus', focused);
+  const b = $('focus'); if (!b) return;
+  b.setAttribute('aria-pressed', String(focused)); b.title = focused ? 'إنهاء وضع القراءة' : 'وضع القراءة'; b.querySelector('span').textContent = b.title;
+};
+const setFocus = (on) => {
+  // The paragraph being read stays where it is on screen.
+  const line = [...document.querySelectorAll('#book .page > *')].find((e) => e.getBoundingClientRect().bottom > READ_LINE), was = line?.getBoundingClientRect().top;
+  if (on) stop(); // its stop button is hidden in this mode
+  focused = on; showFocus();
+  const quiet = () => {}; // full screen is a bonus: reading mode works without it
+  if (on) root.requestFullscreen?.().catch(quiet); else if (document.fullscreenElement) document.exitFullscreen().catch(quiet);
+  if (line) scrollBy(0, line.getBoundingClientRect().top - was);
 };
 const flash = (id) => {
   const e = $(id); if (!e) return;
@@ -142,6 +158,7 @@ const go = (fresh = true) => {
   if (wasOpen && location.hash === under && route !== 'saved') { stop(); document.title = underTitle; return; } // the screen below is still as it was
   stop(); $('search').close(); $('help').close();
   const reading = READING.includes(route);
+  if (!reading && focused) setFocus(false);
   if (!reading || !$('book')) scrollTo(0, 0);
   main.classList.toggle('enter', Boolean(fresh)); // entrance motion on arrival, not on a redraw
   const title = routes[route](...args);
@@ -202,6 +219,7 @@ const actions = {
     staged = deck[Math.floor(Math.random() * deck.length)]; $('stage').innerHTML = views.stage(staged);
   },
   turn: (b) => turn(Number(b.dataset.d)),
+  focus: () => setFocus(!focused),
   font: (b) => {
     const fs = Math.min(FONT.max, Math.max(FONT.min, get().fs + Number(b.dataset.d)));
     set({ fs }); root.style.setProperty('--fs', `${fs}px`);
@@ -239,6 +257,7 @@ const searchSoon = debounce(runSearch), listSoon = debounce(() => { if ($('vq'))
 const isDark = () => (root.dataset.theme ?? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark';
 const themeLabel = () => {
   const dark = isDark(), text = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
+  root.classList.toggle('night', dark && CSS.supports('color', 'light-dark(#000,#fff)'));
   $('theme').querySelector('use').setAttribute('href', dark ? '#sun' : '#moon');
   $('theme').querySelector('span').textContent = text; $('theme').setAttribute('aria-label', text); $('theme').title = text;
   document.querySelector('meta[name=theme-color]').content = dark ? '#101838' : '#ffffff';
@@ -308,13 +327,15 @@ const listen = () => {
     if (Number.isInteger(page) && page >= 1 && page <= book.last) visit(`#page/${page}`); else toast(`اكتب رقما من ١ إلى ${ar(book.last)}`);
   });
   document.addEventListener('keydown', (e) => {
-    const typing = e.target.closest('input,textarea,select');
+    const typing = e.target.closest('input:not([type=checkbox]),textarea,select');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); } else if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); } else if (['?', '؟'].includes(e.key) && !typing) openHelp();
     if (e.target.classList.contains('hid') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); unmask(e.target); }
     const arrow = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
     if (arrow && !typing && $('ayah').open) stepVerse(arrow);
     if (typing || e.ctrlKey || e.altKey || e.metaKey || !$('txt') || document.querySelector('dialog[open]')) return;
     if (arrow) turn(arrow);
+    if (e.code === 'KeyF' && !e.repeat) setFocus(!focused);
+    if (e.key === 'Escape' && focused) setFocus(false);
   });
   onSideways(main, (e) => $('txt') && e.target.closest('.reader'), turn);
   onSideways($('ayah'), () => true, stepVerse);
@@ -324,6 +345,13 @@ const listen = () => {
   $('theme').onclick = () => reveal($('theme'), () => { const theme = isDark() ? 'light' : 'dark'; root.dataset.theme = theme; set({ theme }); themeLabel(); });
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', themeLabel);
   addEventListener('scroll', debounce(markPlace), { passive: true });
+  let before = 0; // the page buttons step aside while the reader scrolls down, and return on the way up or at the end
+  addEventListener('scroll', () => {
+    const y = scrollY; if (Math.abs(y - before) < 8) return;
+    root.classList.toggle('down', y > before && y > 120 && y + innerHeight < root.scrollHeight - 160); before = y;
+  }, { passive: true });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && focused) setFocus(false); });
+  main.addEventListener('focusin', ({ target: t }) => { if (t.id === 'pgno') t.select(); });
   addEventListener('hashchange', () => go());
 };
 
